@@ -229,7 +229,8 @@ error_code_e bh1750_lux_read(double *lux)
     
     FILE *g_bh1750_iio_raw_fp = fopen(bh1750_raw_path, "r");
     FILE *g_bh1750_iio_scale_fp = fopen(bh1750_scale_path, "r");
-    pfm_ensure_done(g_bh1750_iio_raw_fp && g_bh1750_iio_scale_fp);
+    if(!(g_bh1750_iio_raw_fp && g_bh1750_iio_scale_fp))
+        return ERR_NO_DEV;
 
     double raw, scale;
     fscanf(g_bh1750_iio_raw_fp, "%lf", &raw);

@@ -334,7 +334,7 @@ th {
    ========================================== */
 
 /* 仪表盘改为横向单排（Flex） */
-.net-dashboard {
+.dashboard {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -342,7 +342,7 @@ th {
 }
 
 /* 单个指标卡片 */
-.net-stat-card {
+.dashboard-stat-card {
     flex: 1 1 120px;
     min-width: 100px;
     background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(245,247,250,0.7) 100%);
@@ -356,13 +356,13 @@ th {
     overflow: hidden;
 }
 
-.net-stat-card:hover {
+.dashboard-stat-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
 }
 
 /* 顶部装饰条保留 */
-.net-stat-card::before {
+.dashboard-stat-card::before {
     content: '';
     position: absolute;
     top: 0; left: 0; right: 0;
@@ -370,13 +370,14 @@ th {
     background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
 }
 
-.stat-blue .net-stat-card::before   { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-.stat-green .net-stat-card::before  { background: linear-gradient(90deg, #10b981, #34d399); }
-.stat-purple .net-stat-card::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
-.stat-orange .net-stat-card::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.stat-blue .dashboard-stat-card::before     { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.stat-green .dashboard-stat-card::before    { background: linear-gradient(90deg, #10b981, #34d399); }
+.stat-purple .dashboard-stat-card::before   { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+.stat-orange .dashboard-stat-card::before   { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.stat-red .dashboard-stat-card::before      { background: linear-gradient(90deg, #f53a0b, #fb5d24); }
 
 /* 图标：保留原生 Emoji，加一个精致的底座 */
-.net-stat-icon {
+.dashboard-stat-icon {
     font-size: 1.2rem;
     display: inline-flex;
     align-items: center;
@@ -394,17 +395,18 @@ th {
 }
 
 /* 让不同卡片的底座颜色稍微呼应一下主题色 */
-.stat-blue .net-stat-icon   { background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.2); }
-.stat-green .net-stat-icon  { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); }
-.stat-purple .net-stat-icon { background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.2); }
-.stat-orange .net-stat-icon { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2); }
+.stat-blue .dashboard-stat-icon     { background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.2); }
+.stat-green .dashboard-stat-icon    { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); }
+.stat-purple .dashboard-stat-icon   { background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.2); }
+.stat-orange .dashboard-stat-icon   { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2); }
+.stat-red .dashboard-stat-icon      { background: rgba(245, 34, 11, 0.1); border-color: rgba(245, 42, 11, 0.2); }
 
-.net-stat-card:hover .net-stat-icon {
+.dashboard-stat-card:hover .dashboard-stat-icon {
     transform: scale(1.1);
 }
 
 /* 标签文字：更紧凑 */
-.net-stat-label {
+.dashboard-stat-label {
     font-size: 0.7rem;
     color: #718096;
     text-transform: uppercase;
@@ -414,7 +416,7 @@ th {
 }
 
 /* 核心数值：缩小字号 */
-.net-stat-value {
+.dashboard-stat-value {
     font-size: 1.2rem;
     font-weight: 700;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -426,7 +428,7 @@ th {
 }
 
 /* 单位：更紧凑 */
-.net-stat-unit {
+.dashboard-stat-unit {
     font-size: 0.65rem;
     color: #a0aec0;
     margin-top: 2px;
@@ -443,7 +445,7 @@ th {
 
 /* 响应式：极小屏幕才变成两列 */
 @media (max-width: 500px) {
-    .net-stat-card {
+    .dashboard-stat-card {
         flex: 1 1 45%;
     }
 }

@@ -162,51 +162,12 @@ static void _http_send_error_response(int fd, int code, const char *reason);
  */
 static attr_force_inline error_code_e sys_realtime_http_cgi_cb(json_builder_t *jb)
 {
-    char time_str[32] = {}; // 32长度足够
-
-    if(ERR_NO_ERROR != realtime_get_str(time_str, sizeof(time_str)))
-        return ERR_NOT_SUPPORT;
+    struct timespec ts;
+    realtime_get_timestamp(&ts);
+    long long ms = ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 
     json_object_start(jb);
-    json_add_string(jb, "realtime", time_str);
-    json_object_end(jb);
-
-    return ERR_NO_ERROR;
-}
-
-/**
- * @brief       http response for cgi: /api/sync
- * 
- * @note        web端定时刷新接口，需要收集所有模块数据上报
- */
-static attr_force_inline error_code_e _http_sync_http_cgi_cb(json_builder_t *jb)
-{
-    json_object_start(jb);
-    // led
-    json_object_start_with_key(jb, "led");
-    led_sync_http_cgi_cb(jb);
-    json_object_end(jb);
-    // sht30
-    json_object_start_with_key(jb, "sht30");
-    sht30_sync_http_cgi_cb(jb);
-    json_object_end(jb);
-    // sysmon
-    json_object_start_with_key(jb, "sysmon");
-    sysmon_sync_http_cgi_cb(jb);
-    json_object_end(jb);
-    // network
-    json_object_start_with_key(jb, "network");
-    zcap_sync_network_http_cgi_cb(jb);
-    json_object_end(jb);
-    // stream_pie
-    json_object_start_with_key(jb, "stream_pie");
-    zcap_sync_stream_pie_cgi_cb(jb);
-    json_object_end(jb);
-    // protocol_bar
-    json_object_start_with_key(jb, "protocol_bar");
-    zcap_sync_protocol_bar_cgi_cb(jb);
-    json_object_end(jb);
-
+    json_add_int(jb, "realtime", ms);
     json_object_end(jb);
 
     return ERR_NO_ERROR;
@@ -227,18 +188,17 @@ static http_mime_entry_t g_http_mime_table[] = {
 
 // cgi响应接口表项
 static http_cgi_entry_t g_http_cgi_response_table[] = {
-    {"/api/sync",                       _http_sync_http_cgi_cb},
+    // dashboard
     {"/api/sys/realtime",               sys_realtime_http_cgi_cb},
+    // device
     {"/api/led/turn",                   led_turn_http_cgi_cb},
-    {"/api/led/status",                 led_status_http_cgi_cb},
-    {"/api/sht30/sensor",               sht30_sensor_http_cgi_cb},
-    {"/api/sht30/history",              sht30_history_http_cgi_cb},
-    {"/api/sysmon/cpu/usage",           sysmon_cpu_usage_http_cgi_cb},
-    {"/api/network/status/rx",          zcap_rx_http_cgi_cb},
-    {"/api/network/stream/pie",         zcap_stream_pie_cgi_cb},
-    {"/api/network/protocol/bar",       zcap_protocol_bar_cgi_cb},
-    {"/api/network/sync",               zcap_network_sync_cgi_cb},
     {"/api/device/sync",                sysmon_device_sync_cgi_cb},
+    {"/api/sht30/history",              sht30_history_http_cgi_cb},
+    // network
+    {"/api/network/sync",               zcap_network_sync_cgi_cb},
+    {"/api/network/history",            zcap_network_history_cgi_cb},
+    // system monitor
+    {"/api/sysmon/sync",                sysmon_sync_http_cgi_cb},
 };
 
 /* ========================================================================== */
@@ -328,7 +288,7 @@ http_parse_result_e http_parse_request(const char *buffer, size_t buffer_len, ht
 
     const char *crlf = _http_find_crlf(pos, end-pos);
     if(!crlf)
-        return HTTP_PARSE_COMPLETE;
+        return HTTP_PARSE_INCOMPLETE;
 
     // 请求行格式：method uri version
     const char *sp1 = memchr(pos, ' ', crlf-pos);

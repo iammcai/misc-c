@@ -28,6 +28,8 @@
 #include "event/ev_lock.h"
 #include "cli/cli.h"
 #include "syslog/syslog_api.h"
+#include "led/led.h"
+#include "sht30/sht30.h"
 #include "bh1750/bh1750.h"
 
 /* ========================================================================== */
@@ -231,52 +233,55 @@ void sysmon_show_cpu_usage_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *ar
     cli_printf(ctx, "\r\n");
 }
 
-error_code_e sysmon_cpu_usage_http_cgi_cb(json_builder_t *jb)
-{
-    double temp[SYSMON_CPU_COUNTS] = {};
-    ev_with_spinlock(&g_sysmon_cpu_usage_lock)
-        memcpy(temp, g_sysmon_cpu_usages, sizeof(double)*SYSMON_CPU_COUNTS);
-
-    json_object_start(jb);
-
-    json_add_double(jb, "total", temp[0]);
-    json_add_double(jb, "cpu0", temp[1]);
-    json_add_double(jb, "cpu1", temp[2]);
-    json_add_double(jb, "cpu2", temp[3]);
-    json_add_double(jb, "cpu3", temp[4]);
-
-    json_object_end(jb);
-
-    return ERR_NO_ERROR;
-}
-
 error_code_e sysmon_sync_http_cgi_cb(json_builder_t *jb)
 {
     double temp[SYSMON_CPU_COUNTS] = {};
     ev_with_spinlock(&g_sysmon_cpu_usage_lock)
         memcpy(temp, g_sysmon_cpu_usages, sizeof(double)*SYSMON_CPU_COUNTS);
 
+    json_object_start(jb);
+
+    // cpu
+    json_object_start_with_key(jb, "cpu_usage");
     json_add_double(jb, "total", temp[0]);
     json_add_double(jb, "cpu0", temp[1]);
     json_add_double(jb, "cpu1", temp[2]);
     json_add_double(jb, "cpu2", temp[3]);
     json_add_double(jb, "cpu3", temp[4]);
+    json_object_end(jb);                    // end of cpu_usage
+
+    json_object_end(jb);                    // end of all
 
     return ERR_NO_ERROR;
 }
 
 error_code_e sysmon_device_sync_cgi_cb(json_builder_t *jb)
 {
+    led_status_e led = LED_STATUS_UNKNOWN;
+    double temp = 0.0;
+    double humi = 0.0;
     double lux = 0.0;
 
     // get datas
+    led = led_status_get();
+    sht30_read_temperature(&temp);
+    sht30_read_humidity(&humi);
     bh1750_lux_read(&lux);
 
     json_object_start(jb);
 
+    json_object_start_with_key(jb, "led");
+    json_add_string(jb, "status", led == LED_STATUS_ON ? "on" : (led == LED_STATUS_OFF ? "off" : "unknown"));
+    json_object_end(jb);                        // end of led
+
+    json_object_start_with_key(jb, "sht30");
+    json_add_double(jb, "temperature", temp);
+    json_add_double(jb, "humidity", humi);
+    json_object_end(jb);                        // end of sht30
+
     json_object_start_with_key(jb, "bh1750");
     json_add_double(jb, "lux", lux);
-    json_object_end(jb);            // end of bh1750
+    json_object_end(jb);                        // end of bh1750
 
     json_object_end(jb);            // end
 

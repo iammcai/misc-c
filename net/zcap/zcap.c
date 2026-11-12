@@ -963,9 +963,9 @@ void _zcap_init(zcap_t *captor)
     ev_rwlock_init(&captor->stats[ZCAP_PACKET_EGRESS].lock);
     // 创建rate history fifo
     captor->stats[ZCAP_PACKET_INGRESS].Bps_history = fifo_create(sizeof(double) * ZCAP_RATE_HISTORY_COUNT_MAX);
-    pfm_ensure_ret_void(captor->stats[ZCAP_PACKET_INGRESS].Bps_history);
     captor->stats[ZCAP_PACKET_EGRESS].Bps_history = fifo_create(sizeof(double) * ZCAP_RATE_HISTORY_COUNT_MAX);
-    pfm_ensure_ret_void(captor->stats[ZCAP_PACKET_EGRESS].Bps_history);
+    captor->stats[ZCAP_PACKET_INGRESS].cnt_history = fifo_create(sizeof(uint64_t) * ZCAP_RATE_HISTORY_COUNT_MAX);
+    captor->stats[ZCAP_PACKET_EGRESS].cnt_history = fifo_create(sizeof(uint64_t) * ZCAP_RATE_HISTORY_COUNT_MAX);
 
     captor->ring_buffer = MAP_FAILED;
 
@@ -1053,6 +1053,8 @@ void _zcap_cancel(const char *name)
     // 销毁fifo
     fifo_destroy(&captor->stats[ZCAP_PACKET_INGRESS].Bps_history);
     fifo_destroy(&captor->stats[ZCAP_PACKET_EGRESS].Bps_history);
+    fifo_destroy(&captor->stats[ZCAP_PACKET_INGRESS].cnt_history);
+    fifo_destroy(&captor->stats[ZCAP_PACKET_EGRESS].cnt_history);
 }
 
 int zcap_status_get(const char *if_name)
@@ -1343,7 +1345,6 @@ void _zcap_dump_captor_for_cli(cli_ctx_t *ctx, zcap_packet_direction_e direction
 
 static void _zcap_dump_rate_histroy(cli_ctx_t *ctx, zcap_packet_direction_e direction)
 {
-    // TODO: 
     char temp_buf[2048] = {};
     ev_with_rdlock(&g_zcaptor_hash_rwlock)
     {
@@ -1456,376 +1457,12 @@ void zcap_dump_src_top_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]
     cli_printf(ctx, "%s\n", temp_buf);
 }
 
-error_code_e zcap_rx_http_cgi_cb(json_builder_t *jb)
-{
-    double eth0_rx_rate = 0;
-    double wlan0_rx_rate = 0;
-    unsigned long eth0_rx_size = 0;
-    unsigned long wlan0_rx_size = 0;
-    unsigned long eth0_rx_count = 0;
-    unsigned long wlan0_rx_count = 0;
-
-    ev_with_rdlock(&g_zcaptor_hash_rwlock)
-    {
-        zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
-        while(captor)
-        {
-            if(0 == strcmp(captor->if_name, "eth0"))
-            {
-                for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-                {
-                    eth0_rx_size += captor->alz[q].rx_stats.bytes;
-                    eth0_rx_count += captor->alz[q].rx_stats.counts;
-                }
-                ev_with_rdlock(&captor->stats[ZCAP_PACKET_INGRESS].lock)
-                    eth0_rx_rate = captor->stats[ZCAP_PACKET_INGRESS].Bps / 1000.0;
-            }
-            else if(0 == strcmp(captor->if_name, "wlan0"))
-            {
-                for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-                {
-                    wlan0_rx_size += captor->alz[q].rx_stats.bytes;
-                    wlan0_rx_count += captor->alz[q].rx_stats.counts;
-                }
-                ev_with_rdlock(&captor->stats[ZCAP_PACKET_INGRESS].lock)
-                    wlan0_rx_rate = captor->stats[ZCAP_PACKET_INGRESS].Bps / 1000.0;
-            }
-            captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
-        }
-    }
-
-    json_object_start(jb);
-
-    json_object_start_with_key(jb, "eth0");
-    json_add_double(jb, "rx_rate", eth0_rx_rate);
-    json_add_int(jb, "rx_size", eth0_rx_size);
-    json_add_int(jb, "rx_count", eth0_rx_count);
-    json_object_end(jb);
-
-    json_object_start_with_key(jb, "wlan0");
-    json_add_double(jb, "rx_rate", wlan0_rx_rate);
-    json_add_int(jb, "rx_size", wlan0_rx_size);
-    json_add_int(jb, "rx_count", wlan0_rx_count);
-    json_object_end(jb);
-
-    json_object_end(jb);
-
-    return ERR_NO_ERROR;
-}
-
-error_code_e zcap_sync_network_http_cgi_cb(json_builder_t *jb)
-{
-    double eth0_rx_rate = 0;
-    double wlan0_rx_rate = 0;
-    unsigned long eth0_rx_size = 0;
-    unsigned long wlan0_rx_size = 0;
-    unsigned long eth0_rx_count = 0;
-    unsigned long wlan0_rx_count = 0;
-    double eth0_tx_rate = 0;
-    double wlan0_tx_rate = 0;
-    unsigned long eth0_tx_size = 0;
-    unsigned long wlan0_tx_size = 0;
-    unsigned long eth0_tx_count = 0;
-    unsigned long wlan0_tx_count = 0;
-
-    ev_with_rdlock(&g_zcaptor_hash_rwlock)
-    {
-        zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
-        while(captor)
-        {
-            if(0 == strcmp(captor->if_name, "eth0"))
-            {
-                for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-                {
-                    eth0_rx_size += captor->alz[q].rx_stats.bytes;
-                    eth0_rx_count += captor->alz[q].rx_stats.counts;
-                    eth0_tx_size += captor->alz[q].tx_stats.bytes;
-                    eth0_tx_count += captor->alz[q].tx_stats.counts;
-                }
-                ev_with_rdlock(&captor->stats[ZCAP_PACKET_INGRESS].lock)
-                    eth0_rx_rate = captor->stats[ZCAP_PACKET_INGRESS].Bps / 1000.0;
-                ev_with_rdlock(&captor->stats[ZCAP_PACKET_EGRESS].lock)
-                    eth0_tx_rate = captor->stats[ZCAP_PACKET_EGRESS].Bps / 1000.0;
-            }
-            else if(0 == strcmp(captor->if_name, "wlan0"))
-            {
-                for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-                {
-                    wlan0_rx_size += captor->alz[q].rx_stats.bytes;
-                    wlan0_rx_count += captor->alz[q].rx_stats.counts;
-                    wlan0_tx_size += captor->alz[q].tx_stats.bytes;
-                    wlan0_tx_count += captor->alz[q].tx_stats.counts;
-                }
-                ev_with_rdlock(&captor->stats[ZCAP_PACKET_INGRESS].lock)
-                    wlan0_rx_rate = captor->stats[ZCAP_PACKET_INGRESS].Bps / 1000.0;
-                ev_with_rdlock(&captor->stats[ZCAP_PACKET_EGRESS].lock)
-                    wlan0_tx_rate = captor->stats[ZCAP_PACKET_EGRESS].Bps / 1000.0;
-            }
-            captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
-        }
-    }
-
-    json_object_start_with_key(jb, "eth0");
-    json_add_double(jb, "rx_rate", eth0_rx_rate);
-    json_add_int(jb, "rx_size", eth0_rx_size);
-    json_add_int(jb, "rx_count", eth0_rx_count);
-    json_add_double(jb, "tx_rate", eth0_tx_rate);
-    json_add_int(jb, "tx_size", eth0_tx_size);
-    json_add_int(jb, "tx_count", eth0_tx_count);
-    json_object_end(jb);
-
-    json_object_start_with_key(jb, "wlan0");
-    json_add_double(jb, "rx_rate", wlan0_rx_rate);
-    json_add_int(jb, "rx_size", wlan0_rx_size);
-    json_add_int(jb, "rx_count", wlan0_rx_count);
-    json_add_double(jb, "tx_rate", wlan0_tx_rate);
-    json_add_int(jb, "tx_size", wlan0_tx_size);
-    json_add_int(jb, "tx_count", wlan0_tx_count);
-    json_object_end(jb);
-
-    return ERR_NO_ERROR;
-}
-
-error_code_e zcap_stream_pie_cgi_cb(json_builder_t *jb)
-{
-    json_object_start(jb);
-
-    // label
-    json_array_start_with_key(jb, "labels");
-    json_array_add_string(jb, "< 64 B");
-    json_array_add_string(jb, "64~127 B");
-    json_array_add_string(jb, "128~255 B");
-    json_array_add_string(jb, "256~511 B");
-    json_array_add_string(jb, "512~1023 B");
-    json_array_add_string(jb, "1024~1517 B");
-    json_array_add_string(jb, ">= 1518 B");
-    json_array_end(jb);
-
-    ev_with_rdlock(&g_zcaptor_hash_rwlock)
-    {
-        zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
-        while(captor)
-        {
-            // 打印统计数据，收集per-thread stats
-            uint64_t size_lt_64 = 0;
-            uint64_t size_64_128 = 0;
-            uint64_t size_128_256 = 0;
-            uint64_t size_256_512 = 0;
-            uint64_t size_512_1024 = 0;
-            uint64_t size_1024_1518 = 0;
-            uint64_t size_gt_1518 = 0;
-            for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-            {
-                size_lt_64 += captor->alz[q].rx_stats.size_lt_64;
-                size_64_128 += captor->alz[q].rx_stats.size_64_128;
-                size_128_256 += captor->alz[q].rx_stats.size_128_256;
-                size_256_512 += captor->alz[q].rx_stats.size_256_512;
-                size_512_1024 += captor->alz[q].rx_stats.size_512_1024;
-                size_1024_1518 += captor->alz[q].rx_stats.size_1024_1518;
-                size_gt_1518 += captor->alz[q].rx_stats.size_gt_1518;
-            }
-
-            json_array_start_with_key(jb, captor->if_name);
-            json_array_add_int(jb, size_lt_64);
-            json_array_add_int(jb, size_64_128);
-            json_array_add_int(jb, size_128_256);
-            json_array_add_int(jb, size_256_512);
-            json_array_add_int(jb, size_512_1024);
-            json_array_add_int(jb, size_1024_1518);
-            json_array_add_int(jb, size_gt_1518);
-            json_array_end(jb);
-
-            captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
-        }
-    }
-
-    json_object_end(jb);
-
-    return ERR_NO_ERROR;
-}
-
-error_code_e zcap_sync_stream_pie_cgi_cb(json_builder_t *jb)
-{
-    // label
-    json_array_start_with_key(jb, "labels");
-    json_array_add_string(jb, "< 64 B");
-    json_array_add_string(jb, "64~127 B");
-    json_array_add_string(jb, "128~255 B");
-    json_array_add_string(jb, "256~511 B");
-    json_array_add_string(jb, "512~1023 B");
-    json_array_add_string(jb, "1024~1517 B");
-    json_array_add_string(jb, ">= 1518 B");
-    json_array_end(jb);
-
-    ev_with_rdlock(&g_zcaptor_hash_rwlock)
-    {
-        zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
-        while(captor)
-        {
-            // 打印统计数据，收集per-thread stats
-            uint64_t size_lt_64 = 0;
-            uint64_t size_64_128 = 0;
-            uint64_t size_128_256 = 0;
-            uint64_t size_256_512 = 0;
-            uint64_t size_512_1024 = 0;
-            uint64_t size_1024_1518 = 0;
-            uint64_t size_gt_1518 = 0;
-            for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-            {
-                size_lt_64 += captor->alz[q].rx_stats.size_lt_64;
-                size_64_128 += captor->alz[q].rx_stats.size_64_128;
-                size_128_256 += captor->alz[q].rx_stats.size_128_256;
-                size_256_512 += captor->alz[q].rx_stats.size_256_512;
-                size_512_1024 += captor->alz[q].rx_stats.size_512_1024;
-                size_1024_1518 += captor->alz[q].rx_stats.size_1024_1518;
-                size_gt_1518 += captor->alz[q].rx_stats.size_gt_1518;
-            }
-
-            json_array_start_with_key(jb, captor->if_name);
-            json_array_add_int(jb, size_lt_64);
-            json_array_add_int(jb, size_64_128);
-            json_array_add_int(jb, size_128_256);
-            json_array_add_int(jb, size_256_512);
-            json_array_add_int(jb, size_512_1024);
-            json_array_add_int(jb, size_1024_1518);
-            json_array_add_int(jb, size_gt_1518);
-            json_array_end(jb);
-
-            captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
-        }
-    }
-
-    return ERR_NO_ERROR;
-}
-
-error_code_e zcap_protocol_bar_cgi_cb(json_builder_t *jb)
-{
-    json_object_start(jb);
-
-    // label数组
-    json_array_start_with_key(jb, "labels");
-    json_array_add_string(jb, "arp");
-    json_array_add_string(jb, "icmp");
-    json_array_add_string(jb, "miscc_web");
-    json_array_add_string(jb, "ssh");
-    json_array_add_string(jb, "dns");
-    json_array_add_string(jb, "dhcp");
-    json_array_add_string(jb, "tcp_other");
-    json_array_add_string(jb, "udp_other");
-    json_array_add_string(jb, "others");
-    json_array_end(jb);
-
-    ev_with_rdlock(&g_zcaptor_hash_rwlock)
-    {
-        zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
-        while(captor)
-        {
-            uint64_t arp = 0;
-            uint64_t icmp = 0;
-            uint64_t miscc_web = 0;
-            uint64_t ssh = 0;
-            uint64_t dns = 0;
-            uint64_t dhcp = 0;
-            uint64_t tcp_other = 0;
-            uint64_t udp_other = 0;
-            uint64_t others = 0;
-            for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-            {
-                arp += captor->alz[q].rx_stats.arp;
-                icmp += captor->alz[q].rx_stats.icmp;
-                miscc_web += captor->alz[q].rx_stats.miscc_web;
-                ssh += captor->alz[q].rx_stats.ssh;
-                dns += captor->alz[q].rx_stats.dns;
-                dhcp += captor->alz[q].rx_stats.dhcp;
-                tcp_other += captor->alz[q].rx_stats.tcp_other;
-                udp_other += captor->alz[q].rx_stats.udp_other;
-                others += captor->alz[q].rx_stats.others;
-            }
-
-            json_array_start_with_key(jb, captor->if_name);
-            json_array_add_int(jb, arp);
-            json_array_add_int(jb, icmp);
-            json_array_add_int(jb, miscc_web);
-            json_array_add_int(jb, ssh);
-            json_array_add_int(jb, dns);
-            json_array_add_int(jb, dhcp);
-            json_array_add_int(jb, tcp_other);
-            json_array_add_int(jb, udp_other);
-            json_array_add_int(jb, others);
-            json_array_end(jb);
-
-            captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
-        }
-    }
-
-    json_object_end(jb);
-
-    return ERR_NO_ERROR;
-}
-
-error_code_e zcap_sync_protocol_bar_cgi_cb(json_builder_t *jb)
-{
-    // label数组
-    json_array_start_with_key(jb, "labels");
-    json_array_add_string(jb, "arp");
-    json_array_add_string(jb, "icmp");
-    json_array_add_string(jb, "miscc_web");
-    json_array_add_string(jb, "ssh");
-    json_array_add_string(jb, "dns");
-    json_array_add_string(jb, "dhcp");
-    json_array_add_string(jb, "tcp_other");
-    json_array_add_string(jb, "udp_other");
-    json_array_add_string(jb, "others");
-    json_array_end(jb);
-
-    ev_with_rdlock(&g_zcaptor_hash_rwlock)
-    {
-        zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
-        while(captor)
-        {
-            uint64_t arp = 0;
-            uint64_t icmp = 0;
-            uint64_t miscc_web = 0;
-            uint64_t ssh = 0;
-            uint64_t dns = 0;
-            uint64_t dhcp = 0;
-            uint64_t tcp_other = 0;
-            uint64_t udp_other = 0;
-            uint64_t others = 0;
-            for(int q = 0; q < ZCAP_HASH_Q_SIZE; ++ q)
-            {
-                arp += captor->alz[q].rx_stats.arp;
-                icmp += captor->alz[q].rx_stats.icmp;
-                miscc_web += captor->alz[q].rx_stats.miscc_web;
-                ssh += captor->alz[q].rx_stats.ssh;
-                dns += captor->alz[q].rx_stats.dns;
-                dhcp += captor->alz[q].rx_stats.dhcp;
-                tcp_other += captor->alz[q].rx_stats.tcp_other;
-                udp_other += captor->alz[q].rx_stats.udp_other;
-                others += captor->alz[q].rx_stats.others;
-            }
-
-            json_array_start_with_key(jb, captor->if_name);
-            json_array_add_int(jb, arp);
-            json_array_add_int(jb, icmp);
-            json_array_add_int(jb, miscc_web);
-            json_array_add_int(jb, ssh);
-            json_array_add_int(jb, dns);
-            json_array_add_int(jb, dhcp);
-            json_array_add_int(jb, tcp_other);
-            json_array_add_int(jb, udp_other);
-            json_array_add_int(jb, others);
-            json_array_end(jb);
-
-            captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
-        }
-    }
-
-    return ERR_NO_ERROR;
-}
-
 error_code_e zcap_network_sync_cgi_cb(json_builder_t *jb)
 {
+    zcap_stats_t *stats = NULL;
+    zcap_stats_t copy_stats = {};
+    zcap_alz_stats_t *thl_stats;        // per-thread
+
     json_object_start(jb);
     ev_with_rdlock(&g_zcaptor_hash_rwlock)
     {
@@ -1836,36 +1473,44 @@ error_code_e zcap_network_sync_cgi_cb(json_builder_t *jb)
 
             // RX
             json_object_start_with_key(jb, "rx");
-            json_array_start_with_key(jb, "history");
-            zcap_stats_t *stats = &captor->stats[ZCAP_PACKET_INGRESS];
-            ev_with_rdlock(&stats->lock)
             {
-                int count = fifo_get_used(stats->Bps_history) / sizeof(double);
-                for(int i = 0; i < count; ++ i)
+                stats = &captor->stats[ZCAP_PACKET_INGRESS];
+                ev_with_rdlock(&stats->lock)    // 锁内快读拷贝
+                    memcpy(&copy_stats, stats, sizeof(copy_stats));
+
+                uint64_t size = 0, count = 0;
+                for(int i = 0; i < ZCAP_HASH_Q_SIZE; ++ i)
                 {
-                    double rate;
-                    fifo_peek(stats->Bps_history, i, &rate, sizeof(double));
-                    json_array_add_double(jb, rate);
+                    thl_stats = &captor->alz[i].rx_stats;
+                    size += thl_stats->bytes;
+                    count += thl_stats->counts;
                 }
+                json_add_double(jb, "rate", copy_stats.Bps);
+                json_add_double(jb, "size", size);
+                json_add_int(jb, "count", count);
             }
-            json_array_end(jb);             // end of history
             json_object_end(jb);            // end of rx
 
             // TX
             json_object_start_with_key(jb, "tx");
-            json_array_start_with_key(jb, "history");
-            stats = &captor->stats[ZCAP_PACKET_EGRESS];
-            ev_with_rdlock(&stats->lock)
             {
-                int count = fifo_get_used(stats->Bps_history) / sizeof(double);
-                for(int i = 0; i < count; ++ i)
+                stats = &captor->stats[ZCAP_PACKET_EGRESS];
+                ev_with_rdlock(&stats->lock)    // 锁内快读拷贝
+                    memcpy(&copy_stats, stats, sizeof(copy_stats));
+
+                uint64_t size = 0, count = 0;
+                for(int i = 0; i < ZCAP_HASH_Q_SIZE; ++ i)
                 {
-                    double rate;
-                    fifo_peek(stats->Bps_history, i, &rate, sizeof(double));
-                    json_array_add_double(jb, rate);
+                    thl_stats = &captor->alz[i].tx_stats;
+                    size += thl_stats->bytes;
+                    count += thl_stats->counts;
                 }
+
+                json_add_double(jb, "rate", copy_stats.Bps);
+                json_add_double(jb, "size", size);
+                json_add_int(jb, "count", count);
+
             }
-            json_array_end(jb);             // end of history
             json_object_end(jb);            // end of tx
 
             json_object_end(jb);            // end of ifname
@@ -1874,6 +1519,96 @@ error_code_e zcap_network_sync_cgi_cb(json_builder_t *jb)
         }
     }
     json_object_end(jb);            // end
+
+    return ERR_NO_ERROR;
+}
+
+error_code_e zcap_network_history_cgi_cb(json_builder_t *jb)
+{
+    zcap_stats_t *stats;
+    int rate_count;
+    double *rate_his;
+    uint64_t *cnt_his;
+    int cnt_count;
+
+    json_object_start(jb);
+
+    ev_with_rdlock(&g_zcaptor_hash_rwlock)
+    {
+        zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
+        while(captor)
+        {
+            json_object_start_with_key(jb, captor->if_name);
+            // rx
+            json_object_start_with_key(jb, "rx");
+            {
+                // copy fifo
+                stats = &captor->stats[ZCAP_PACKET_INGRESS];
+                ev_with_rdlock(&stats->lock)
+                {
+                    rate_count = fifo_get_used(stats->Bps_history) / sizeof(double);
+                    rate_his = mp_calloc(rate_count, sizeof(double));
+                    for(int i = 0; i < rate_count; ++ i)
+                        fifo_peek(stats->Bps_history, i, &rate_his[i], sizeof(double));
+
+                    cnt_count = fifo_get_used(stats->cnt_history) / sizeof(uint64_t);
+                    cnt_his = mp_calloc(cnt_count, sizeof(uint64_t));
+                    for(int i = 0; i < cnt_count; ++ i)
+                        fifo_peek(stats->cnt_history, i, &cnt_his[i], sizeof(uint64_t));
+                }
+
+                json_array_start_with_key(jb, "rate");
+                for(int i = 0; i < rate_count; ++ i)
+                    json_array_add_double(jb, rate_his[i]);
+                json_array_end(jb);     // end of rate
+                mp_free(rate_his, sizeof(double) * rate_count);
+
+                json_array_start_with_key(jb, "size");
+                for(int i = 0; i < cnt_count; ++ i)
+                    json_array_add_int(jb, cnt_his[i]);
+                json_array_end(jb);     // end of size
+                mp_free(cnt_his, sizeof(uint64_t) * cnt_count);
+            }
+            json_object_end(jb);        // end of rx
+            // tx
+            json_object_start_with_key(jb, "tx");
+            {
+                // copy fifo
+                stats = &captor->stats[ZCAP_PACKET_EGRESS];
+                ev_with_rdlock(&stats->lock)
+                {
+                    rate_count = fifo_get_used(stats->Bps_history) / sizeof(double);
+                    rate_his = mp_calloc(rate_count, sizeof(double));
+                    for(int i = 0; i < rate_count; ++ i)
+                        fifo_peek(stats->Bps_history, i, &rate_his[i], sizeof(double));
+
+                    cnt_count = fifo_get_used(stats->cnt_history) / sizeof(uint64_t);
+                    cnt_his = mp_calloc(cnt_count, sizeof(uint64_t));
+                    for(int i = 0; i < cnt_count; ++ i)
+                        fifo_peek(stats->cnt_history, i, &cnt_his[i], sizeof(uint64_t));
+                }
+
+                json_array_start_with_key(jb, "rate");
+                for(int i = 0; i < rate_count; ++ i)
+                    json_array_add_double(jb, rate_his[i]);
+                json_array_end(jb);     // end of rate
+                mp_free(rate_his, sizeof(double) * rate_count);
+
+                json_array_start_with_key(jb, "size");
+                for(int i = 0; i < cnt_count; ++ i)
+                    json_array_add_int(jb, cnt_his[i]);
+                json_array_end(jb);     // end of size
+                mp_free(cnt_his, sizeof(uint64_t) * cnt_count);
+            }
+            json_object_end(jb);        // end of tx
+
+            json_object_end(jb);            // end of if name
+
+            captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
+        }
+    }
+
+    json_object_end(jb);            // end of all
 
     return ERR_NO_ERROR;
 }

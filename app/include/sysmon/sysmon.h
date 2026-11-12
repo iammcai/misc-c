@@ -39,15 +39,10 @@
 /*                           Function Prototypes                              */
 /* ========================================================================== */
 
-/**
- * @brief       http cgi response for /api/sysmon/cpu/usage
- */
-extern error_code_e sysmon_cpu_usage_http_cgi_cb(json_builder_t *jb);
+//
 
 /**
- * @brief       http cgi response for /api/sync sysmon module
- * 
- * @note        不含{}版本
+ * @brief       http cgi response for /api/sysmon/sync
  */
 extern error_code_e sysmon_sync_http_cgi_cb(json_builder_t *jb);
 

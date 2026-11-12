@@ -27,12 +27,16 @@ const SHT30_CHART_CONFIG = {
         {
             label: 'Temperature (℃)',
             data: [],
-            yAxisID: 'yLeft' 
+            yAxisID: 'yLeft',
+            pointRadius: 0,
+            pointHoverRadius: 3,
         },
         {
             label: 'Humidity (%RH)',
             data: [],
-            yAxisID: 'yRight' 
+            yAxisID: 'yRight',
+            pointRadius: 0,
+            pointHoverRadius: 3,
         }
     ],
     scales: {

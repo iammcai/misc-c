@@ -199,6 +199,8 @@ static void _web_process_http_req(int fd, http_request_t *req)
     }
 }
 
+#if 1
+
 static void _web_events_handle(int fd)
 {
     if(fd == g_web_mgnter.sock_fd)      // 新连接请求
@@ -316,6 +318,118 @@ static void _web_events_handle(int fd)
         }
     }
 }
+
+#else
+
+static void _web_events_handle(int fd)
+{
+    if(fd == g_web_mgnter.sock_fd)      
+    {
+        dbg_always("[DBG] 1. enter accept"); // 👈 新增
+        
+        struct sockaddr_in client_addr;
+        socklen_t client_len = sizeof(client_addr);
+        int fd_new = accept(g_web_mgnter.sock_fd, (struct sockaddr*)&client_addr, &client_len);
+        if(fd_new < 0)
+        {
+            dbg_error("accept fail, %s", strerror(errno));
+            return;
+        }
+
+        int flags = fcntl(fd_new, F_GETFL, 0);
+        fcntl(fd_new, F_SETFL, flags | O_NONBLOCK);
+
+        struct epoll_event ev = {.data.fd = fd_new, .events = EPOLLIN | EPOLLET};
+        if(0 != epoll_ctl(g_web_mgnter.epoll_fd, EPOLL_CTL_ADD, fd_new, &ev))
+        {
+            dbg_error("epoll_ctl add fail");
+            close(fd_new);
+            return;
+        }
+
+        web_connection_t *conn = (web_connection_t*)mp_fixed_node_get(web_connection);
+        if(!conn)
+        {
+            dbg_error("get memory for connection fail");
+            close(fd_new);
+            return;
+        }
+        memset(conn, 0, sizeof(web_connection_t));
+        conn->fd = fd_new;
+        web_connection_list_add_head(&g_web_conn_list, conn);
+        
+        dbg_always("[DBG] 2. accept done, fd=%d", fd_new); // 👈 新增
+    }
+    else
+    {
+        dbg("handle msg from fd %d", fd);
+        web_connection_t *conn = _web_connection_find(fd);
+        if(!conn)
+        {
+            dbg_error("find web connection for fd %d fail", fd);
+            return;
+        }
+
+        dbg_always("[DBG] 3. enter recv, fd=%d", fd); // 👈 新增
+
+        while(1)
+        {
+            ssize_t n = recv(conn->fd, conn->buffer + conn->len, WEB_BUFFER_SIZE - conn->len, 0);
+            if(n > 0)       
+            {
+                conn->len += n;
+                if(conn->len == WEB_BUFFER_SIZE)        
+                    break;
+            }
+            else if(n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) 
+                break;
+            else            
+            {
+                close(fd);      
+                web_connection_list_del(&g_web_conn_list, conn);
+                mp_fixed_node_put(conn);        
+                return;
+            }
+        }
+
+        dbg_always("[DBG] 4. enter parse, len=%zu", conn->len); // 👈 新增
+
+        size_t rpos = 0;
+        while(rpos < conn->len)
+        {
+            http_request_t req = {};
+            size_t consumed = 0;
+
+            http_parse_result_e ret = http_parse_request(conn->buffer, conn->len, &req, &consumed);
+            if(ret == HTTP_PARSE_COMPLETE)              
+            {
+                dbg("parse done complete");
+                _web_process_http_req(fd, &req);
+
+                memset(&req, 0, sizeof(req));
+                rpos += consumed;
+            }
+            else if(ret == HTTP_PARSE_INCOMPLETE)       
+                break;
+            else if(ret == HTTP_PARSE_ERROR)            
+            {
+                close(fd);      
+                web_connection_list_del(&g_web_conn_list, conn);
+                mp_fixed_node_put(conn);        
+                return;
+            }
+        }
+
+        if(rpos > 0)
+        {
+            conn->len -= rpos;
+            if(conn->len > 0)
+                memmove(conn->buffer, conn->buffer + rpos, conn->len);
+        }
+    }
+}
+
+#endif
 
 static inline void* _web_epoll_routine(void *args)
 {

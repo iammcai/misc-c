@@ -1,5 +1,5 @@
 /**
- * @file chartUtils.js
+ * @file line_chart.js
  * @brief 通用双轴折线图模块 (包含内置颜色主题)
  */
 
@@ -78,6 +78,7 @@ export function createLineChart(canvasIdOrEl, config) {
             pointRadius: ds.pointRadius ?? 2,
             tension: ds.tension ?? 0.3,
             fill: ds.fill ?? true,
+            spanGaps: ds.spanGaps ?? false,                     // 遇到 null 时断开线条，不强行连接
         };
     });
 
@@ -152,4 +153,100 @@ export function destroyChart(chartInstance) {
         chartInstance.destroy();
     }
     return null;
+}
+
+/**
+ * @brief 环形历史数据缓存器 (纯前端维护)
+ */
+export class HistoryBuffer {
+    /**
+     * @param {number} maxPoints - 图表最多显示的点数（如 60 代表 60 秒）
+     * @param {string} storageKey - sessionStorage 的键名，用于刷新后恢复数据
+     */
+    constructor(maxPoints = 60, storageKey = '') {
+        this.maxPoints = maxPoints;
+        this.storageKey = storageKey;
+        this.data = [];
+
+        // 初始化时尝试从 sessionStorage 恢复历史数据
+        if (this.storageKey) {
+            try {
+                const saved = sessionStorage.getItem(this.storageKey);
+                if (saved && typeof saved === 'string') {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        this.data = parsed.slice(-this.maxPoints);
+                    }
+                }
+            } catch (e) {
+                this.data = [];
+            }
+        }
+    }
+
+    /**
+     * @brief 批量加载后端下发的历史数据
+     * @param {Array<number>} historyArray - 后端返回的历史数值数组
+     */
+    loadHistory(historyArray) {
+        if (!Array.isArray(historyArray)) return;
+
+        // 处理对数坐标轴不能有 0 或负数的问题，将其转为 null 以断开线条
+        const safeArray = historyArray.map(v => {
+            const num = Number(v);
+            return num > 0 ? num : null;
+        });
+
+        // 如果后端下发的数据超过最大点数，只截取最后 N 个
+        if (safeArray.length > this.maxPoints) {
+            this.data = safeArray.slice(-this.maxPoints);
+        } else {
+            this.data = safeArray;
+        }
+        this._save();
+    }
+
+    /**
+     * @brief 推入新数据并自动挤出旧数据
+     * @param {number|null} value 
+     */
+    push(value) {
+        this.data.push(value);
+        if (this.data.length > this.maxPoints) {
+            this.data.shift(); // 移除最老的数据
+        }
+        this._save();
+    }
+
+    /**
+     * @brief 获取当前缓存的所有数值（供 Y 轴使用）
+     * @returns {Array<number|null>}
+     */
+    getValues() {
+        return [...this.data];
+    }
+
+    /**
+     * @brief 根据当前数据长度动态生成 X 轴标签
+     * @returns {Array<string>} 例如 ["-59s", "-58s", ..., "now"]
+     */
+    getLabels() {
+        const len = this.data.length;
+        return Array.from({ length: len }, (_, i) => 
+            (i === len - 1 ? 'now' : `-${len - 1 - i}s`)
+        );
+    }
+
+    clear() {
+        this.data = [];
+        this._save();
+    }
+
+    // 将当前数据序列化保存到 sessionStorage
+    _save() {
+        if (!this.storageKey) return;
+        try {
+            sessionStorage.setItem(this.storageKey, JSON.stringify(this.data));
+        } catch (e) {}
+    }
 }

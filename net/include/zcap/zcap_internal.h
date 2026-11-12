@@ -188,6 +188,7 @@ typedef struct{
     double pps;
     double Bps;
     fifo_t *Bps_history;
+    fifo_t *cnt_history;
     ev_rwlock_t lock;
 }zcap_stats_t;
 

@@ -30,40 +30,21 @@
             <!-- ===== Dashboard 页面 ===== -->
             <div class="page active-page" id="page-dashboard">
                 <div class="content">
-                    <p>这里是MISC-C项目的web管理页面</p>
-                    <p>页面数据大部分5s刷新一次，可点击<span>Poll</span>按钮主动更新</p>
+                    <p>这里是<span>MISC-C</span>项目的web管理页面</p>
                 </div>
-
-                <div class="card-grid">
-                    <!-- sht30 -->
-                    <div class="card-item" style="order: 1;">
-                        <h3>Environment Sensor</h3>
-                        <p id="env_temp">Temperature: -- ℃</p>
-                        <p id="env_humi">Humidity: -- %RH</p>
-                        <button id="sht30_poll_btn" class="btn">Poll</button>
-                    </div>
-                    <!-- LED -->
-                    <div class="card-item" style="order: 2;">
-                        <h3 id="led_status">Led Status: UNKNOWN</h3>
-                        <button id="led_turn_btn" class="btn">Turn On/Off</button>
-                        <button id="led_poll_btn" class="btn">Poll</button>
-                    </div>
+                <div class="card-grid" style="justify-content: center;">
                     <!-- 实时时钟 -->
-                    <div class="card-item" style="order: 3;">
-                        <h3>System Time</h3>
-                        <p id="realtime">-- : -- : -- -- : -- : --</p>
-                    </div>
-                    <!-- 网络统计 -->
-                    <div class="card-item" style="order: 4;">
-                        <h3>Network Stat</h3>
-                        <p id="eth0_rx">eth0: 👇 -- kB/s, -- MB</p>
-                        <p id="wlan0_rx">wlan0: 👇 -- kB/s, -- MB</p>
-                        <button id="network_poll_btn" class="btn">Poll</button>
+                    <div class="dashboard">
+                        <div class="dashboard-stat-card stat-purple">
+                            <span class="dashboard-stat-icon">⌚</span>
+                            <div class="dashboard-stat-label">System Time</div>
+                            <div class="dashboard-stat-value" id="realtime">--:--:-- --:--:--</div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ===== Devices 页面（占位） ===== -->
+            <!-- ===== Devices 页面 ===== -->
             <div class="page" id="page-devices">
                 <div class="devices-toolbar">
                     <span class="toolbar-hint">Auto-sync every 1s</span>
@@ -128,73 +109,65 @@
             <div class="page" id="page-network">
                 <div class="card-grid">
                     <div class="card-item" id="card-eth0" style="order: 1;">
-                        <div class="net-dashboard">
+                        <div class="dashboard">
                             <!-- 下行速率 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">👇</span>
-                                <div class="net-stat-label">RX Rate</div>
-                                <div class="net-stat-value" id="eth0_rx_rate">--</div>
-                                <span class="net-stat-unit">kB/s</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">👇</span>
+                                <div class="dashboard-stat-label">RX Rate</div>
+                                <div class="dashboard-stat-value" id="eth0_rx_rate">--</div>
+                                <span class="dashboard-stat-unit">kB/s</span>
                             </div>
                             <!-- 总接收量 -->
-                            <div class="net-stat-card stat-purple">
-                                <span class="net-stat-icon">💾</span>
-                                <div class="net-stat-label">Total RX Size</div>
-                                <div class="net-stat-value" id="eth0_total_rx_size">--</div>
-                                <span class="net-stat-unit">MB</span>
+                            <div class="dashboard-stat-card stat-purple">
+                                <span class="dashboard-stat-icon">💾</span>
+                                <div class="dashboard-stat-label">Total RX Size</div>
+                                <div class="dashboard-stat-value" id="eth0_total_rx_size">--</div>
+                                <span class="dashboard-stat-unit">MB</span>
                             </div>
                             <!-- 总接收数量 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">🛍</span>
-                                <div class="net-stat-label">Total RX Count</div>
-                                <div class="net-stat-value" id="eth0_total_rx_count">--</div>
-                                <span class="net-stat-unit">pkts</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">🛍</span>
+                                <div class="dashboard-stat-label">Total RX Count</div>
+                                <div class="dashboard-stat-value" id="eth0_total_rx_count">--</div>
+                                <span class="dashboard-stat-unit">pkts</span>
                             </div>
                             <!-- 包平均长度 -->
-                            <div class="net-stat-card stat-purple">
-                                <span class="net-stat-icon">🧩</span>
-                                <div class="net-stat-label">Average RX Packet Size</div>
-                                <div class="net-stat-value" id="eth0_rx_avg_size">--</div>
-                                <span class="net-stat-unit">B</span>
+                            <div class="dashboard-stat-card stat-purple">
+                                <span class="dashboard-stat-icon">🧩</span>
+                                <div class="dashboard-stat-label">Average RX Packet Size</div>
+                                <div class="dashboard-stat-value" id="eth0_rx_avg_size">--</div>
+                                <span class="dashboard-stat-unit">B</span>
                             </div>
                         </div>
                         
-                        <div class="net-dashboard">
+                        <div class="dashboard">
                             <!-- 上行速率 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">👆</span>
-                                <div class="net-stat-label">TX Rate</div>
-                                <div class="net-stat-value" id="eth0_tx_rate">--</div>
-                                <span class="net-stat-unit">kB/s</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">👆</span>
+                                <div class="dashboard-stat-label">TX Rate</div>
+                                <div class="dashboard-stat-value" id="eth0_tx_rate">--</div>
+                                <span class="dashboard-stat-unit">kB/s</span>
                             </div>
                             <!-- 总接收量 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">📃</span>
-                                <div class="net-stat-label">Total TX Size</div>
-                                <div class="net-stat-value" id="eth0_total_tx_size">--</div>
-                                <span class="net-stat-unit">MB</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">📃</span>
+                                <div class="dashboard-stat-label">Total TX Size</div>
+                                <div class="dashboard-stat-value" id="eth0_total_tx_size">--</div>
+                                <span class="dashboard-stat-unit">MB</span>
                             </div>
                             <!-- 总接收数量 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">💼</span>
-                                <div class="net-stat-label">Total TX Count</div>
-                                <div class="net-stat-value" id="eth0_total_tx_count">--</div>
-                                <span class="net-stat-unit">pkts</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">💼</span>
+                                <div class="dashboard-stat-label">Total TX Count</div>
+                                <div class="dashboard-stat-value" id="eth0_total_tx_count">--</div>
+                                <span class="dashboard-stat-unit">pkts</span>
                             </div>
                             <!-- 包平均长度 -->
-                            <div class="net-stat-card stat-purple">
-                                <span class="net-stat-icon">📌</span>
-                                <div class="net-stat-label">Average TX Packet Size</div>
-                                <div class="net-stat-value" id="eth0_tx_avg_size">--</div>
-                                <span class="net-stat-unit">B</span>
-                            </div>
-                        </div>
-                        <div class="charts-row">
-                            <div class="bar-container">
-                                <canvas id="eth0_protocol_bar"></canvas>
-                            </div>
-                            <div class="bar-container">
-                                <canvas id="eth0_stream_bar"></canvas>
+                            <div class="dashboard-stat-card stat-purple">
+                                <span class="dashboard-stat-icon">📌</span>
+                                <div class="dashboard-stat-label">Average TX Packet Size</div>
+                                <div class="dashboard-stat-value" id="eth0_tx_avg_size">--</div>
+                                <span class="dashboard-stat-unit">B</span>
                             </div>
                         </div>
                         <div class="device-card chart-card">
@@ -206,74 +179,75 @@
                                 <canvas id="eth0-rate-line-chart"></canvas>
                             </div>
                         </div>
+                        <div class="device-card chart-card">
+                            <div class="chart-header">
+                                <span class="device-icon">📈</span>
+                                <div class="device-name">RX/TX Count History Trend</div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="eth0-count-line-chart"></canvas>
+                            </div>
+                        </div>
                     </div>
                     <div class="card-item" id="card-wlan0" style="order: 2;">
-                        <div class="net-dashboard">
+                        <div class="dashboard">
                             <!-- 下行速率 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">👇</span>
-                                <div class="net-stat-label">RX Rate</div>
-                                <div class="net-stat-value" id="wlan0_rx_rate">--</div>
-                                <span class="net-stat-unit">kB/s</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">👇</span>
+                                <div class="dashboard-stat-label">RX Rate</div>
+                                <div class="dashboard-stat-value" id="wlan0_rx_rate">--</div>
+                                <span class="dashboard-stat-unit">kB/s</span>
                             </div>
                             <!-- 总接收量 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">💾</span>
-                                <div class="net-stat-label">Total RX Size</div>
-                                <div class="net-stat-value" id="wlan0_total_rx_size">--</div>
-                                <span class="net-stat-unit">MB</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">💾</span>
+                                <div class="dashboard-stat-label">Total RX Size</div>
+                                <div class="dashboard-stat-value" id="wlan0_total_rx_size">--</div>
+                                <span class="dashboard-stat-unit">MB</span>
                             </div>
                             <!-- 总接收数量 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">🛍</span>
-                                <div class="net-stat-label">Total RX Count</div>
-                                <div class="net-stat-value" id="wlan0_total_rx_count">--</div>
-                                <span class="net-stat-unit">pkts</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">🛍</span>
+                                <div class="dashboard-stat-label">Total RX Count</div>
+                                <div class="dashboard-stat-value" id="wlan0_total_rx_count">--</div>
+                                <span class="dashboard-stat-unit">pkts</span>
                             </div>
                             <!-- 包平均长度 -->
-                            <div class="net-stat-card stat-purple">
-                                <span class="net-stat-icon">🧩</span>
-                                <div class="net-stat-label">Average RX Packet Size</div>
-                                <div class="net-stat-value" id="wlan0_rx_avg_size">--</div>
-                                <span class="net-stat-unit">B</span>
+                            <div class="dashboard-stat-card stat-purple">
+                                <span class="dashboard-stat-icon">🧩</span>
+                                <div class="dashboard-stat-label">Average RX Packet Size</div>
+                                <div class="dashboard-stat-value" id="wlan0_rx_avg_size">--</div>
+                                <span class="dashboard-stat-unit">B</span>
                             </div>
                         </div>
-                        <div class="net-dashboard">
+                        <div class="dashboard">
                             <!-- 上行速率 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">👆</span>
-                                <div class="net-stat-label">TX Rate</div>
-                                <div class="net-stat-value" id="wlan0_tx_rate">--</div>
-                                <span class="net-stat-unit">kB/s</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">👆</span>
+                                <div class="dashboard-stat-label">TX Rate</div>
+                                <div class="dashboard-stat-value" id="wlan0_tx_rate">--</div>
+                                <span class="dashboard-stat-unit">kB/s</span>
                             </div>
                             <!-- 总接收量 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">📃</span>
-                                <div class="net-stat-label">Total TX Size</div>
-                                <div class="net-stat-value" id="wlan0_total_tx_size">--</div>
-                                <span class="net-stat-unit">MB</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">📃</span>
+                                <div class="dashboard-stat-label">Total TX Size</div>
+                                <div class="dashboard-stat-value" id="wlan0_total_tx_size">--</div>
+                                <span class="dashboard-stat-unit">MB</span>
                             </div>
                             <!-- 总接收数量 -->
-                            <div class="net-stat-card stat-blue">
-                                <span class="net-stat-icon">💼</span>
-                                <div class="net-stat-label">Total TX Count</div>
-                                <div class="net-stat-value" id="wlan0_total_tx_count">--</div>
-                                <span class="net-stat-unit">pkts</span>
+                            <div class="dashboard-stat-card stat-blue">
+                                <span class="dashboard-stat-icon">💼</span>
+                                <div class="dashboard-stat-label">Total TX Count</div>
+                                <div class="dashboard-stat-value" id="wlan0_total_tx_count">--</div>
+                                <span class="dashboard-stat-unit">pkts</span>
                             </div>
                             <!-- 包平均长度 -->
-                            <div class="net-stat-card stat-purple">
-                                <span class="net-stat-icon">📌</span>
-                                <div class="net-stat-label">Average TX Packet Size</div>
-                                <div class="net-stat-value" id="wlan0_tx_avg_size">--</div>
-                                <span class="net-stat-unit">B</span>
-                            </div>
-                        </div>
-                        <div class="charts-row">
-                            <div class="bar-container">
-                                <canvas id="wlan0_protocol_bar"></canvas>
-                            </div>
-                            <div class="bar-container">
-                                <canvas id="wlan0_stream_bar"></canvas>
+                            <div class="dashboard-stat-card stat-purple">
+                                <span class="dashboard-stat-icon">📌</span>
+                                <div class="dashboard-stat-label">Average TX Packet Size</div>
+                                <div class="dashboard-stat-value" id="wlan0_tx_avg_size">--</div>
+                                <span class="dashboard-stat-unit">B</span>
                             </div>
                         </div>
                         <div class="device-card chart-card">
@@ -293,26 +267,41 @@
             <div class="page" id="page-system">
                 <h2>System Manage</h2>
                 <div class="card-grid">
-                    <!-- sysmon 卡片 -->
+                    <!-- CPU利用率 -->
                     <div class="card-item" style="order: 1;">
-                        <h3>System Monitor</h3>
-                        <table class="sysmon-cpu-table">
-                            <caption>CPU Usage</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Core</th>
-                                    <th scope="col">Usage</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr><td>Total</td><td id="cpu_total">-- %</td></tr>
-                                <tr><td>cpu0</td><td id="cpu0">-- %</td></tr>
-                                <tr><td>cpu1</td><td id="cpu1">-- %</td></tr>
-                                <tr><td>cpu2</td><td id="cpu2">-- %</td></tr>
-                                <tr><td>cpu3</td><td id="cpu3">-- %</td></tr>
-                            </tbody>
-                        </table>
-                        <button id="sysmon_poll_btn" class="btn">Poll</button>
+                        <h3>CPU Usage</h3>
+                        <div class="dashboard">
+                            <div class="dashboard-stat-card stat-red">
+                                <span class="dashboard-stat-icon">⚙</span>
+                                <div class="dashboard-stat-label">Total CPU Usage</div>
+                                <div class="dashboard-stat-value" id="cpu_total">--</div>
+                                <span class="dashboard-stat-unit">%</span>
+                            </div>
+                            <div class="dashboard-stat-card stat-green">
+                                <span class="dashboard-stat-icon">0️⃣</span>
+                                <div class="dashboard-stat-label">CPU0 Usage</div>
+                                <div class="dashboard-stat-value" id="cpu0">--</div>
+                                <span class="dashboard-stat-unit">%</span>
+                            </div>
+                            <div class="dashboard-stat-card stat-green">
+                                <span class="dashboard-stat-icon">1️⃣</span>
+                                <div class="dashboard-stat-label">CPU1 Usage</div>
+                                <div class="dashboard-stat-value" id="cpu1">--</div>
+                                <span class="dashboard-stat-unit">%</span>
+                            </div>
+                            <div class="dashboard-stat-card stat-green">
+                                <span class="dashboard-stat-icon">2️⃣</span>
+                                <div class="dashboard-stat-label">CPU2 Usage</div>
+                                <div class="dashboard-stat-value" id="cpu2">--</div>
+                                <span class="dashboard-stat-unit">%</span>
+                            </div>
+                            <div class="dashboard-stat-card stat-green">
+                                <span class="dashboard-stat-icon">3️⃣</span>
+                                <div class="dashboard-stat-label">CPU3 Usage</div>
+                                <div class="dashboard-stat-value" id="cpu3">--</div>
+                                <span class="dashboard-stat-unit">%</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

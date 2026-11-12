@@ -111,48 +111,6 @@ error_code_e led_turn_http_cgi_cb(json_builder_t *jb)
     return ERR_NO_ERROR;
 }
 
-error_code_e led_status_http_cgi_cb(json_builder_t *jb)
-{
-    json_object_start(jb);
-
-    led_status_e status = ATOM_LOAD(&g_led_status, MORDER_RELAXED);
-    switch(status)
-    {
-        case LED_STATUS_OFF:
-            json_add_string(jb, "status", "off");
-            break;
-        case LED_STATUS_ON:
-            json_add_string(jb, "status", "on");
-            break;
-        default:
-            json_add_string(jb, "status", "unknown");
-            break;
-    }
-
-    json_object_end(jb);
-
-    return ERR_NO_ERROR;
-}
-
-error_code_e led_sync_http_cgi_cb(json_builder_t *jb)
-{
-    led_status_e status = ATOM_LOAD(&g_led_status, MORDER_RELAXED);
-    switch(status)
-    {
-        case LED_STATUS_OFF:
-            json_add_string(jb, "status", "off");
-            break;
-        case LED_STATUS_ON:
-            json_add_string(jb, "status", "on");
-            break;
-        default:
-            json_add_string(jb, "status", "unknown");
-            break;
-    }
-
-    return ERR_NO_ERROR;
-}
-
 led_status_e led_status_get()
 {
     return ATOM_LOAD(&g_led_status, MORDER_RELAXED);

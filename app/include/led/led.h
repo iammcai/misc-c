@@ -73,18 +73,6 @@ extern void led_off_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]);
 extern error_code_e led_turn_http_cgi_cb(json_builder_t *jb);
 
 /**
- * @brief       cb for http cgi: /api/led/status
- */
-extern error_code_e led_status_http_cgi_cb(json_builder_t *jb);
-
-/**
- * @brief       cb for http cgi: /api/sync web module
- * 
- * @note        不含{}版本
- */
-extern error_code_e led_sync_http_cgi_cb(json_builder_t *jb);
-
-/**
  * @brief       get led status
  * 
  * @retval      led status

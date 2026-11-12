@@ -304,6 +304,12 @@ static void* _zcap_tx_rate_cal_wf(void* args)
                     if(fifo_is_full(tx_history))
                         fifo_read(tx_history, (char*)&tmp, sizeof(double), 1);
                     fifo_write(tx_history, &captor->stats[ZCAP_PACKET_EGRESS].Bps, sizeof(double));
+
+                    fifo_t *tx_size_history = captor->stats[ZCAP_PACKET_EGRESS].cnt_history;
+                    uint64_t tmp_size;
+                    if(fifo_is_full(tx_size_history))
+                        fifo_read(tx_size_history, (char*)&tmp_size, sizeof(uint64_t), 1);
+                    fifo_write(tx_size_history, &curr_bytes, sizeof(uint64_t));
                 }
 
                 captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
@@ -358,6 +364,12 @@ static void* _zcap_rx_rate_cal_wf(void* args)
                     if(fifo_is_full(rx_history))
                         fifo_read(rx_history, (char*)&tmp, sizeof(double), 1);
                     fifo_write(rx_history, &captor->stats[ZCAP_PACKET_INGRESS].Bps, sizeof(double));
+
+                    fifo_t *rx_size_history = captor->stats[ZCAP_PACKET_INGRESS].cnt_history;
+                    uint64_t tmp_size;
+                    if(fifo_is_full(rx_size_history))
+                        fifo_read(rx_size_history, (char*)&tmp_size, sizeof(uint64_t), 1);
+                    fifo_write(rx_size_history, &curr_bytes, sizeof(uint64_t));
                 }
 
                 captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
