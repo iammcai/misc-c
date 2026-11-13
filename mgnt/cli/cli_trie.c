@@ -508,7 +508,7 @@ void _cli_trie_parse_execute(cli_match_info_t *match)
                 usr_argv[j] = match->remain_argv[i+1];
                 i += 2;
             }
-            else    // 否则填充一个"1"
+            else    // 否则填充一个短名字符
             {
                 usr_argv[j] = "1";
                 i+=1;

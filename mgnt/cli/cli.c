@@ -172,6 +172,9 @@ static cli_param_t param0[] = {
     {},
 };
 
+// extern debug cli param
+extern cli_param_t debug_level_set_param[];
+
 // TODO: 全局cli注册表
 const static cli_register_entry_t g_cli_register_table[] = {
     // cli module
@@ -217,7 +220,9 @@ const static cli_register_entry_t g_cli_register_table[] = {
     CLI_REG_ENTRY("debug show mp fixed", "debug dump all fixed mp info", NULL, mp_fixed_debug_show),
     CLI_REG_ENTRY("debug show mp nonfixed", "dump nonfixed mp debug info", NULL, mp_nonfixed_debug_cli_hook),
     CLI_REG_ENTRY("debug show mp slab", "debug dump slab type mempool", NULL, mp_slab_show_cli_hook),
-    // TODO: debug
+    // debug
+    CLI_REG_ENTRY("debug level set", "set debug level", debug_level_set_param, debug_level_set_cli_hook),
+    CLI_REG_ENTRY("debug level show", "show debug level", NULL, debug_level_show_cli_hook),
     // thp
     CLI_REG_ENTRY("show thread pool", "show all thread pools info", NULL, thp_dump_cli_hook),
     // swdg

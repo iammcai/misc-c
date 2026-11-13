@@ -23,6 +23,7 @@
 /* ========================================================================== */
 
 #include "plat/compiler.h"
+#include "cli/cli.h"
 
 /* ========================================================================== */
 /*                             Type Definitions                               */
@@ -42,7 +43,7 @@ typedef enum{
 
 // debug模块id，偏移量
 typedef enum{
-    DEBUG_MOD_UNKNOWN = 0,
+    DEBUG_MOD_ALL= 0,           // 所有模块
 
     DEBUG_MOD_CORE,             // core
     DEBUG_MOD_PROC_HB,          // process heartbeat
@@ -77,7 +78,7 @@ typedef enum{
     DEBUG_MOD_PING,             // ping
     DEBUG_MOD_TFTP,             // tftp
     DEBUG_MOD_CMCP,             // cmcp
-    
+
     DEBUG_MOD_LED,              // led
     DEBUG_MOD_SHT30,            // sht30
     DEBUG_MOD_SSD1306,          // ssd1306
@@ -225,5 +226,15 @@ extern void _debug_printf(
  * @param[in]   ... - other args
  */
 extern void _safe_printf(const char *fmt, ...);
+
+/**
+ * @brief       cli hook for debug level set
+ */
+extern void debug_level_set_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]);
+
+/**
+ * @brief       cli hook for debug level show
+ */
+extern void debug_level_show_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]);
 
 #endif

@@ -20,6 +20,7 @@
 /* ========================================================================== */
 
 #include <stdarg.h>
+#include <assert.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/prctl.h>
@@ -27,7 +28,6 @@
 #include "plat/debug.h"
 #include "plat/atom.h"
 #include "event/ev_lock.h"
-#include "cli/cli.h"
 #include "proc/proc.h"
 
 /* ========================================================================== */
@@ -36,6 +36,11 @@
 
 // dbg最大长度
 #define DBG_LEN_MAX     (256)
+
+// 打印格式 index name level 
+#define DBG_LEVEL_DUMP_HEAD_FMT         "%-8s%-16s%-16s\n"
+// 打印数据格式
+#define DBG_LEVEL_DUMP_DATA_FMT         "%-8d%-16s%-16s\n"
 
 /* ========================================================================== */
 /*                             Global Variables                               */
@@ -50,13 +55,34 @@ static ev_rwlock_t g_debug_module_level_rwlock = EV_RWLOCK_INITIALIZER;
 ev_mutex_t g_printf_mtx = EV_MUTEX_INITIALIZER;
 
 // level - name 对照表
-const char *level_name_table[debug_level_cnt] = {
+static const char *g_level_name_table[debug_level_cnt] = {
     "none",
     "normal",
     "major",
     "error",
     "always",
     "all"
+};
+
+// 模块名字，数组idx对应debug_mod_id_e
+static const char* g_debug_mod_id_name_table[] = {
+    "all",
+    "core", "proc_hb", "rpc", "uds", "uss", "shm",
+    "mp", "mp_fixed", "mp_nonfixed", "mp_slab",
+    "ev_timer", "ev_loop", "ev_thd", "thp", "swdg", "fifo", "json",
+    "cli", "web", "http", "syslog",
+    "net", "zcap", "ftx", "arp", "tcp", "ping", "tftp", "cmcp",
+    "led", "sht30", "ssd1306", "bh1750", "sysmon",
+    "test_proc", "test"
+};
+static_assert(DEBUG_MOD_CNT == array_size(g_debug_mod_id_name_table), 
+    "array size of g_debug_mod_id_name_table must be DEBUG_MOD_CNT");
+
+// debug level set 参数
+cli_param_t debug_level_set_param[] = {
+    {.required = 1, .type = PARAM_POS, .help = "module id: details in debug_mod_id_e"},
+    {.required = 1, .type = PARAM_POS, .help = "debug level: none / all / normal / major"},
+    {},
 };
 
 /* ========================================================================== */
@@ -126,7 +152,7 @@ void _debug_printf(
     va_start(list, usr_fmt);
     snprintf(dbg_fmt, DBG_LEN_MAX, fmt, 
         (double)ts.tv_sec + (double)ts.tv_nsec/1000000000, 
-        level_name_table[level], file, line, func, name, proc_id_get(), usr_fmt
+        g_level_name_table[level], file, line, func, name, proc_id_get(), usr_fmt
     );
     ev_with_mutex(&g_printf_mtx)
         vprintf(dbg_fmt, list);     // 输出
@@ -142,4 +168,58 @@ void _safe_printf(const char *fmt, ...)
         vprintf(fmt, list);     // 输出
 
     va_end(list);
+}
+
+void debug_level_set_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
+{
+    char temp_buf[256] = {};
+    // 提取modid和level
+    if(argc != 2)
+    {
+        safe_snprintf(temp_buf, "-cli: Invalid Param.\n");
+        goto done;
+    }
+    int modid = cli_param_parse_str_2_u32(argv[0]);
+    if(modid < DEBUG_MOD_CORE || modid >= DEBUG_MOD_CNT)
+    {
+        safe_snprintf(temp_buf, "-debug: Error modid: %d.\n", modid);
+        goto done;
+    }
+    debug_level_e level;
+    if(!strcasecmp(argv[1], "all"))
+        level = debug_level_all;
+    else if(!strcasecmp(argv[1], "none"))
+        level = debug_level_none;
+    else if(!strcasecmp(argv[1], "normal"))
+        level = debug_level_normal;
+    else if(!strcasecmp(argv[1], "major"))
+        level = debug_level_major;
+    else
+    {
+        safe_snprintf(temp_buf, "-debug: Error level: %s.\n", argv[1]);
+        goto done;
+    }
+
+    ev_with_wrlock(&g_debug_module_level_rwlock)
+        g_debug_module_level[modid] = level;
+
+done:
+    cli_printf(ctx, "%s", temp_buf);
+}
+
+void debug_level_show_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
+{
+    char temp_buf[4096] = {};
+    debug_level_e copy[DEBUG_MOD_CNT] = {};
+
+    ev_with_rdlock(&g_debug_module_level_rwlock)
+        memcpy(copy, g_debug_module_level, sizeof(debug_level_e) * DEBUG_MOD_CNT);
+
+    safe_snprintf(temp_buf, "\n" DBG_LEVEL_DUMP_HEAD_FMT DBG_LEVEL_DUMP_HEAD_FMT,
+        "index", "module_name", "debug_level",
+        "-----", "-----------", "-----------");
+    for(int i = 0; i < DEBUG_MOD_CNT; ++ i)
+        safe_snprintf(temp_buf, DBG_LEVEL_DUMP_DATA_FMT, i, g_debug_mod_id_name_table[i], g_level_name_table[copy[i]]);
+
+    cli_printf(ctx, "%s\n", temp_buf);
 }
