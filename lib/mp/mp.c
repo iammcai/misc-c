@@ -31,6 +31,7 @@
 #include "rpc/rpc.h"
 #define DEBUG_MOD_ID_SET        (DEBUG_MOD_MP)
 #include "plat/debug.h"
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -210,7 +211,9 @@ static error_code_e _mp_mem_usage_get_rpc(rpc_in_param_t *in_param, rpc_out_para
 
 void mp_show_mem_usage_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
-    char temp_buf[1024] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
+
     // 获取所有进程情况
     for(proc_id_e pid = PID_CORE; pid < PID_CNT; ++ pid)
     {
@@ -237,15 +240,19 @@ void mp_show_mem_usage_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]
             rpc_out_param_get_tlv(&out_param, "free_size", sizeof(uint32_t), &free_size);
         }
 
-        safe_snprintf(temp_buf,
+        dbuf_append_snprintf(&dbuf,
             "\nProc Id: %d\n" MP_MEMINFO_FMT_HEAD MP_MEMINFO_FMT_HEAD, pid,
             "TYPE", "COUNT", "SIZE",
             "----", "-----", "----"
         );
-        safe_snprintf(temp_buf, MP_MEMINFO_FMT_DATA, "calloc", calloc_cnt, (double)calloc_size/1024);
-        safe_snprintf(temp_buf, MP_MEMINFO_FMT_DATA, "free", free_cnt, (double)free_size/1024);
-        safe_snprintf(temp_buf, MP_MEMINFO_FMT_DATA_USED, "used", "/", (double)(calloc_size - free_size)/1024);
+        dbuf_append_snprintf(&dbuf, MP_MEMINFO_FMT_DATA, "calloc", calloc_cnt, (double)calloc_size/1024);
+        dbuf_append_snprintf(&dbuf, MP_MEMINFO_FMT_DATA, "free", free_cnt, (double)free_size/1024);
+        dbuf_append_snprintf(&dbuf, MP_MEMINFO_FMT_DATA_USED, "used", "/", (double)(calloc_size - free_size)/1024);
     }
 
-    cli_printf(ctx, "%s\n",temp_buf);
+    dbuf_terminate(&dbuf);
+
+    cli_printf(ctx, "%s\n",dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }

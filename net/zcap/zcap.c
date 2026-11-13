@@ -39,6 +39,7 @@
 #include "mp/mp_nonfixed.h"
 #include "mp/mp_fixed.h"
 #include "swdg/swdg.h"
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -96,9 +97,6 @@
 #define ZCAP_TOP_MSGQ_WAIT      (100)
 // 打印top的个数
 #define ZCAP_TOP_CNT            (3)
-
-// show zcaptor 临时缓冲区
-#define ZCAP_CLI_BUF_SIZE       (4096)
 
 /* ========================================================================== */
 /*                             Type Definitions                               */
@@ -1130,21 +1128,24 @@ void _zcap_register_field(const char *if_name, const char *filter_name, zcap_pkt
 
 void _zcap_dump_captor_for_cli(cli_ctx_t *ctx, zcap_packet_direction_e direction)
 {
-    char temp_buf[ZCAP_CLI_BUF_SIZE] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
+
     ev_with_rdlock(&g_zcaptor_hash_rwlock)
     {
         zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
         while(captor)
         {
-            safe_snprintf(temp_buf, "\n********************************\n               %s\n********************************\n",
+            dbuf_append_snprintf(&dbuf, 
+                "\n********************************\n               %s\n********************************\n",
                 direction == ZCAP_PACKET_INGRESS ? "RX" : "TX");
-            snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), 
+            dbuf_append_snprintf(&dbuf, 
                 "if_name: %s\nif_index: %d\nif_mac: %02x-%02x-%02x-%02x-%02x-%02x\n", 
                 captor->if_name, captor->if_index,
                 captor->if_mac[0],captor->if_mac[1],captor->if_mac[2],
                 captor->if_mac[3],captor->if_mac[4],captor->if_mac[5]
             );
-            snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), 
+            dbuf_append_snprintf(&dbuf, 
                 "runing flag: %d\n\n", ATOM_LOAD(&captor->running, MORDER_ACQUIRE));
 
             // 打印rx统计数据，收集per-thread stats
@@ -1180,43 +1181,43 @@ void _zcap_dump_captor_for_cli(cli_ctx_t *ctx, zcap_packet_direction_e direction
             uint64_t total = size_lt_64 + size_64_128 + size_128_256 + size_256_512 + size_512_1024 + size_1024_1518 + size_gt_1518;
 
             if(total_counts >= ZCAP_STATS_G)
-                safe_snprintf(temp_buf, "Total counts: %.2f Gpkts\n", (double)total_counts/ZCAP_STATS_G);
+                dbuf_append_snprintf(&dbuf, "Total counts: %.2f Gpkts\n", (double)total_counts/ZCAP_STATS_G);
             else if(total_counts >= ZCAP_STATS_M)
-                safe_snprintf(temp_buf, "Total counts: %.2f Mpkts\n", (double)total_counts/ZCAP_STATS_M);
+                dbuf_append_snprintf(&dbuf, "Total counts: %.2f Mpkts\n", (double)total_counts/ZCAP_STATS_M);
             else if(total_counts >= ZCAP_STATS_K)
-                safe_snprintf(temp_buf, "Total counts: %.2f Kpkts\n", (double)total_counts/ZCAP_STATS_K);
+                dbuf_append_snprintf(&dbuf, "Total counts: %.2f Kpkts\n", (double)total_counts/ZCAP_STATS_K);
             else
-                safe_snprintf(temp_buf, "Total counts: %llu pkts\n", total_counts);
+                dbuf_append_snprintf(&dbuf, "Total counts: %llu pkts\n", total_counts);
 
             if(total_bytes >= ZCAP_STATS_G)
-                safe_snprintf(temp_buf, "Total Bytes: %.2f GB\n", (double)total_bytes/ZCAP_STATS_G);
+                dbuf_append_snprintf(&dbuf, "Total Bytes: %.2f GB\n", (double)total_bytes/ZCAP_STATS_G);
             else if(total_bytes >= ZCAP_STATS_M)
-                safe_snprintf(temp_buf, "Total Bytes: %.2f MBs\n", (double)total_bytes/ZCAP_STATS_M);
+                dbuf_append_snprintf(&dbuf, "Total Bytes: %.2f MBs\n", (double)total_bytes/ZCAP_STATS_M);
             else if(total_bytes >= ZCAP_STATS_K)
-                safe_snprintf(temp_buf, "Total Bytes: %.2f KB\n", (double)total_bytes/ZCAP_STATS_K);
+                dbuf_append_snprintf(&dbuf, "Total Bytes: %.2f KB\n", (double)total_bytes/ZCAP_STATS_K);
             else
-                safe_snprintf(temp_buf, "Total Bytes: %llu B\n", total_bytes);
-            safe_snprintf(temp_buf, "Average Size: %.2f Bytes\n", (double)total_bytes/total_counts);
+                dbuf_append_snprintf(&dbuf, "Total Bytes: %llu B\n", total_bytes);
+            dbuf_append_snprintf(&dbuf, "Average Size: %.2f Bytes\n", (double)total_bytes/total_counts);
             ev_with_rdlock(&captor->stats[ZCAP_PACKET_INGRESS].lock)
-                safe_snprintf(temp_buf, "%s Rate: %.1f pkts/s, %.1f Bytes/s\n", direction == ZCAP_PACKET_INGRESS ? "RX" : "TX",
+                dbuf_append_snprintf(&dbuf, "%s Rate: %.1f pkts/s, %.1f Bytes/s\n", direction == ZCAP_PACKET_INGRESS ? "RX" : "TX",
                     captor->stats[ZCAP_PACKET_INGRESS].pps, 
                     captor->stats[ZCAP_PACKET_INGRESS].Bps);
 
             // 帧长分布
-            safe_snprintf(temp_buf, "\n---------------------------------------------\n");
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_HEAD, "size", "counts", "rate");
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_HEAD, "------", "------", "----");
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "< 64", size_lt_64, (double)size_lt_64/total*100.0);
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "64 ~ 127", size_64_128, (double)size_64_128/total*100.0);
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "128 ~ 255", size_128_256, (double)size_128_256/total*100.0);
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "256 ~ 511", size_256_512, (double)size_256_512/total*100.0);
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "512 ~ 1023", size_512_1024, (double)size_512_1024/total*100.0);
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "1024 ~ 1517", size_1024_1518, (double)size_1024_1518/total*100.0);
-            safe_snprintf(temp_buf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "> 1518", size_gt_1518, (double)size_gt_1518/total*100.0);
-            safe_snprintf(temp_buf, "---------------------------------------------\n");
+            dbuf_append_snprintf(&dbuf, "\n---------------------------------------------\n");
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_HEAD, "size", "counts", "rate");
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_HEAD, "------", "------", "----");
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "< 64", size_lt_64, (double)size_lt_64/total*100.0);
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "64 ~ 127", size_64_128, (double)size_64_128/total*100.0);
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "128 ~ 255", size_128_256, (double)size_128_256/total*100.0);
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "256 ~ 511", size_256_512, (double)size_256_512/total*100.0);
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "512 ~ 1023", size_512_1024, (double)size_512_1024/total*100.0);
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "1024 ~ 1517", size_1024_1518, (double)size_1024_1518/total*100.0);
+            dbuf_append_snprintf(&dbuf, ZCAP_DUMP_SIZE_DIST_FMT_DATA, "> 1518", size_gt_1518, (double)size_gt_1518/total*100.0);
+            dbuf_append_snprintf(&dbuf, "---------------------------------------------\n");
 
             // L2信息
-            safe_snprintf(temp_buf, "\nL2 Info\nUnicast Counts: %llu\nMulticast Counts: %llu\nBroadcast Counts: %llu\n",
+            dbuf_append_snprintf(&dbuf, "\nL2 Info\nUnicast Counts: %llu\nMulticast Counts: %llu\nBroadcast Counts: %llu\n",
                 uc_counts, mc_counts, bc_counts);
 
             // 打印协议统计数据
@@ -1242,7 +1243,7 @@ void _zcap_dump_captor_for_cli(cli_ctx_t *ctx, zcap_packet_direction_e direction
                 udp_other += stats->udp_other;
                 others += stats->others;
             }
-            safe_snprintf(temp_buf, 
+            dbuf_append_snprintf(&dbuf, 
                 "\nProtocol Counts:\n"
                 "arp:           %d\n"
                 "icmp:          %d\n"
@@ -1283,7 +1284,7 @@ void _zcap_dump_captor_for_cli(cli_ctx_t *ctx, zcap_packet_direction_e direction
                 tcp_dup_ack += stats->tcp.dup_ack;
                 tcp_flag_invalid += stats->tcp.flag_invalid;
             }
-            safe_snprintf(temp_buf, 
+            dbuf_append_snprintf(&dbuf, 
                 "\n"
                 "-----------------------------------------------------------------\n"
                 "               TCP Flag Traffic Statistics                \n"
@@ -1325,34 +1326,41 @@ void _zcap_dump_captor_for_cli(cli_ctx_t *ctx, zcap_packet_direction_e direction
             // 打印注册的过滤项，仅RX
             if(direction == ZCAP_PACKET_INGRESS)
             {
-                safe_snprintf(temp_buf, "\nUser Register Packet Filter:\n");
-                safe_snprintf(temp_buf, ZCAP_DUMP_PKT_TYPE_NUM_HEAD_FMT, "type", "count");
-                safe_snprintf(temp_buf, ZCAP_DUMP_PKT_TYPE_NUM_HEAD_FMT, "----", "-----");
+                dbuf_append_snprintf(&dbuf, "\nUser Register Packet Filter:\n");
+                dbuf_append_snprintf(&dbuf, ZCAP_DUMP_PKT_TYPE_NUM_HEAD_FMT, "type", "count");
+                dbuf_append_snprintf(&dbuf, ZCAP_DUMP_PKT_TYPE_NUM_HEAD_FMT, "----", "-----");
                 zcap_pkt_filter_t *filter = zcap_pkt_filter_hash_first(&captor->filters);
                 while(filter)
                 {
-                    safe_snprintf(temp_buf, ZCAP_DUMP_PKT_TYPE_NUM_FMT, filter->name, ATOM_LOAD(&filter->match_cnt, MORDER_RELAXED));
+                    dbuf_append_snprintf(&dbuf, ZCAP_DUMP_PKT_TYPE_NUM_FMT, filter->name, ATOM_LOAD(&filter->match_cnt, MORDER_RELAXED));
                     filter = zcap_pkt_filter_hash_next(&captor->filters, filter);
                 }
             }
 
-            safe_snprintf(temp_buf, "********************************\n\n");
+            dbuf_append_snprintf(&dbuf, "********************************\n\n");
 
             captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
         }
     }
-    cli_printf(ctx, "%s", temp_buf);
+
+    dbuf_terminate(&dbuf);
+
+    cli_printf(ctx, "%s", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }
 
 static void _zcap_dump_rate_histroy(cli_ctx_t *ctx, zcap_packet_direction_e direction)
 {
-    char temp_buf[2048] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
+
     ev_with_rdlock(&g_zcaptor_hash_rwlock)
     {
         zcap_t *captor = zcaptor_hash_first(&g_zcaptor_hash_head);
         while(captor)
         {
-            safe_snprintf(temp_buf, "\n%s Rate History of IF: %s\nOrder: early -> later\n\n", 
+            dbuf_append_snprintf(&dbuf, "\n%s Rate History of IF: %s\nOrder: early -> later\n\n", 
                 direction == ZCAP_PACKET_INGRESS ? "RX" : "TX", captor->if_name);
             
             zcap_stats_t *stats = &captor->stats[direction];
@@ -1363,16 +1371,19 @@ static void _zcap_dump_rate_histroy(cli_ctx_t *ctx, zcap_packet_direction_e dire
                 {
                     double rate;
                     fifo_peek(stats->Bps_history, i, &rate, sizeof(double));
-                    safe_snprintf(temp_buf, "%.2f B/s\n", rate);
+                    dbuf_append_snprintf(&dbuf, "%.2f B/s\n", rate);
                 }
             }
 
             captor = zcaptor_hash_next(&g_zcaptor_hash_head, captor);
         }
     }
-    safe_snprintf(temp_buf, "\n");
+    dbuf_append_snprintf(&dbuf, "\n");
+    dbuf_terminate(&dbuf);
 
-    cli_printf(ctx, "%s", temp_buf);
+    cli_printf(ctx, "%s", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }
 
 void zcap_dump_captor_rx_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])

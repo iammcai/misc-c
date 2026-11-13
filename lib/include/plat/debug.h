@@ -64,6 +64,7 @@ typedef enum{
     DEBUG_MOD_SWDG,             // sw wtd
     DEBUG_MOD_FIFO,             // first in first out
     DEBUG_MOD_JSON,             // json util
+    DEBUG_MOD_DBUF,             // dynamic buffer
 
     DEBUG_MOD_CLI,              // cli
     DEBUG_MOD_WEB,              // web

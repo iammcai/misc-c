@@ -55,6 +55,7 @@
 #include "ipc/shm/shm.h"
 #include "syslog/syslog_api.h"
 #include "bh1750/bh1750.h"
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -183,6 +184,7 @@ static const module_init_entry_t module_init_th_common_table[] = {
     MODULE_INIT_ENTRY(mp_fixed_init_th,     mp_fixed_module_init_th),
     MODULE_INIT_ENTRY(mp_nonfixed_init_th,  mp_nonfixed_module_init_th),
     MODULE_INIT_ENTRY(thread_pool_init,     thp_module_init),
+    MODULE_INIT_ENTRY(dbuf_init,            dbuf_module_init),
 };
 
 // 公共模块初始化bottom half集合。fork后父子进程都执行，可创建任何线程

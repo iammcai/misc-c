@@ -100,6 +100,8 @@ typedef struct{
 #endif
 }mem_type_attr_nonfixed_t;
 
+typedef struct cli_ctx_s cli_ctx_t;
+
 /* ========================================================================== */
 /*                           Function Prototypes                              */
 /* ========================================================================== */

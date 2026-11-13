@@ -33,6 +33,8 @@
 #include "syslog/syslog_api.h"
 #define DEBUG_MOD_ID_SET        (DEBUG_MOD_SHT30)
 #include "plat/debug.h"
+#include "dbuf/dbuf.h"
+#include "mp/mp.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -88,8 +90,6 @@
 
 // sht30记录历史数据个数
 #define SHT30_HISTORY_SIZE          (128)
-// 打印sht30历史记录的缓冲长度
-#define SHT30_HISTORY_BUF_SIZE      (1024)
 
 /* ========================================================================== */
 /*                           Function Prototypes                              */
@@ -373,56 +373,72 @@ void sht30_show_humi(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 
 void sht30_show_temp_history(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
-    char buf[SHT30_HISTORY_BUF_SIZE] = {};
+    dbuf_t dbuf;
+    double *his;
+    int cnt;
+
+    dbuf_init(&dbuf);
 
     // 如果sht30设备不存在，那么不会创建fifo以及定期检测
     if(unlikely(!g_sht30_history_temp))
     {
-        safe_snprintf(buf, "-sht30: Device SHT30 not exist.");
+        dbuf_append_snprintf(&dbuf, "-sht30: Device SHT30 not exist.");
         goto done;
     }
 
-    safe_snprintf(buf, "\nHistory order: old->new, time interval %d s\n", SHT30_MEASURE_INTERVAL / 1000);
+    dbuf_append_snprintf(&dbuf, "\nHistory order: old->new, time interval %d s\n", SHT30_MEASURE_INTERVAL / 1000);
     ev_with_spinlock(&g_sht30_history_splock)
     {
-        int cnt = fifo_get_used(g_sht30_history_temp) / sizeof(double);
+        cnt = fifo_get_used(g_sht30_history_temp) / sizeof(double);
+        his = mp_calloc(cnt, sizeof(double));
         for(int i = 0; i < cnt; ++ i)
-        {
-            double temp;
-            fifo_peek(g_sht30_history_temp, i, &temp, sizeof(double));
-            safe_snprintf(buf, "%.2f ℃\n", temp);
-        }
+            fifo_peek(g_sht30_history_temp, i, &his[i], sizeof(double));
     }
 
+    for(int i = 0; i < cnt; ++ i)
+        dbuf_append_snprintf(&dbuf, "%.2f ℃\n", his[i]);
+
+    dbuf_terminate(&dbuf);
+
 done:
-    cli_printf(ctx, "%s\n", buf);
+    cli_printf(ctx, "%s\n", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }
 
 void sht30_show_humi_history(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
-    char buf[SHT30_HISTORY_BUF_SIZE] = {};
+    dbuf_t dbuf;
+    double *his;
+    int cnt;
+
+    dbuf_init(&dbuf);
 
     // 如果sht30设备不存在，那么不会创建fifo以及定期检测
     if(unlikely(!g_sht30_history_humi))
     {
-        safe_snprintf(buf, "-sht30: Device SHT30 not exist.");
+        dbuf_append_snprintf(&dbuf, "-sht30: Device SHT30 not exist.");
         goto done;
     }
 
-    safe_snprintf(buf, "\nHistory order: old->new, time interval %d s\n", SHT30_MEASURE_INTERVAL / 1000);
+    dbuf_append_snprintf(&dbuf, "\nHistory order: old->new, time interval %d s\n", SHT30_MEASURE_INTERVAL / 1000);
     ev_with_spinlock(&g_sht30_history_splock)
     {
-        int cnt = fifo_get_used(g_sht30_history_humi) / sizeof(double);
+        cnt = fifo_get_used(g_sht30_history_humi) / sizeof(double);
+        his = mp_calloc(cnt, sizeof(double));
         for(int i = 0; i < cnt; ++ i)
-        {
-            double humi;
-            fifo_peek(g_sht30_history_humi, i, &humi, sizeof(double));
-            safe_snprintf(buf, "%.2f %%RH\n", humi);
-        }
+            fifo_peek(g_sht30_history_humi, i, &his[i], sizeof(double));
     }
 
+    for(int i = 0; i < cnt; ++ i)
+        dbuf_append_snprintf(&dbuf, "%.2f %%RH\n", his[i]);
+
+    dbuf_terminate(&dbuf);
+
 done:
-    cli_printf(ctx, "%s\n", buf);
+    cli_printf(ctx, "%s\n", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }
 
 error_code_e sht30_read_temperature(double *temp)

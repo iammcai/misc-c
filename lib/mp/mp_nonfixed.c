@@ -31,6 +31,7 @@
 #if MP_NONFIXED_DBG
 #include "cli/cli.h"
 #endif
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -612,12 +613,13 @@ void _mp_nonfixed_register(mem_type_attr_nonfixed_t *attr)
 
 void mp_nonfixed_debug_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
-    char temp_buf[4096] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
 
     // 查看attr信息
     ev_with_rdlock(&g_mem_type_attr_nonfixed_hashtable_rwlock)
     {
-        snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), "\nNONFIXED MP ATTR"
+        dbuf_append_snprintf(&dbuf, "\nNONFIXED MP ATTR"
             "\n-----------------------------------------------------------------------------------------------------\n"
             MP_NONFIXED_ATTR_FMT_HEAD MP_NONFIXED_ATTR_FMT_HEAD, 
             "name", "total_size", "node_cnt", "free_size", "left(%)", "get_cnt", "put_cnt",
@@ -629,18 +631,18 @@ void mp_nonfixed_debug_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]
             uint32_t node_cnt = ATOM_LOAD(&attr->piece_cnt, MORDER_RELAXED);
             uint32_t free_size = ATOM_LOAD(&attr->free_size, MORDER_RELAXED);
 
-            snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), 
+            dbuf_append_snprintf(&dbuf, 
                 MP_NONFIXED_ATTR_FMT_DATA, attr->name, attr->size, node_cnt, free_size, (double)free_size / attr->size * 100.0,
                 ATOM_LOAD(&attr->get_cnt, MORDER_RELAXED), ATOM_LOAD(&attr->put_cnt, MORDER_RELAXED));
             attr = mem_type_attr_nonfixed_hash_next(&g_mem_type_attr_nonfixed_hashtable, attr);
         }
-        snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), "-----------------------------------------------------------------------------------------------------\n");
+        dbuf_append_snprintf(&dbuf, "-----------------------------------------------------------------------------------------------------\n");
     }
 
     // 根据aq查看信息
     ev_with_rdlock(&g_mp_nonfixed_recycle_hashtable_rwlock)
     {
-        snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), "\nNONFIXED MP AQ"
+        dbuf_append_snprintf(&dbuf, "\nNONFIXED MP AQ"
             "\n---------------------------------------------------------\n"
             MP_NONFIXED_RECYCLE_AQ_FMT_HEAD MP_NONFIXED_RECYCLE_AQ_FMT_HEAD, 
             "name", "tid", "local", "remote", "max_node_size",
@@ -650,17 +652,21 @@ void mp_nonfixed_debug_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]
         while(re)
         {
             nonfixed_mp_t *mp = container_of(re, nonfixed_mp_t, recycle);
-            snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), MP_NONFIXED_RECYCLE_AQ_FMT_DATA, mp->attr->name, re->tid,
+            dbuf_append_snprintf(&dbuf, MP_NONFIXED_RECYCLE_AQ_FMT_DATA, mp->attr->name, re->tid,
                 mp_nonfixed_recycle_spsc_atom_queue_count(&re->local),
                 mp_nonfixed_recycle_spsc_atom_queue_count(&re->remote),
                 mp_nonfixed_node_skiplist_count(&mp->free_sl) ? mp_nonfixed_node_skiplist_last(&mp->free_sl)->size : 0
             );
             re = mp_nonfixed_recycle_hash_next(&g_mp_nonfixed_recycle_hashtable, re);
         }
-        snprintf(temp_buf + strlen(temp_buf), sizeof(temp_buf) - strlen(temp_buf), "---------------------------------------------------------\n");
+        dbuf_append_snprintf(&dbuf, "---------------------------------------------------------\n");
     }
 
-    cli_printf(ctx, "%s", temp_buf);
+    dbuf_terminate(&dbuf);
+
+    cli_printf(ctx, "%s\n", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }
 
 #else

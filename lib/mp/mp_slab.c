@@ -26,6 +26,7 @@
 #include "cli/cli.h"
 #include "event/ev_thread.h"
 #include "event/ev_lock.h"
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -466,29 +467,34 @@ void mp_slab_show_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
     mem_type_attr_t *attr = mem_type_attr_first();
     int i = 0;
-    char temp_str[2048] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
 
-    snprintf(temp_str + strlen(temp_str), sizeof(temp_str) - strlen(temp_str), "\nMP SLAB INFO:\n\n");
+    dbuf_append_snprintf(&dbuf, "\nMP SLAB INFO:\n\n");
     while(attr)
     {
         if(mem_type_attr_slab(attr))
         {
-            char str[768] = {};
-            snprintf(str, 768, "[%d]. name %s | used / total\n", i, attr->name);
+            dbuf_append_snprintf(&dbuf, "[%d]. name %s | used / total\n", i, attr->name);
             for(int j = 0; j < SLAB_SIZE_CNT; ++ j)
             {
                 if(attr->slab_node_cnt[j] == 0)
                     continue;
-                snprintf(str+strlen(str), 768-strlen(str), "    slot%-2d (%-4d B): %-4u / %-4u, hit %.3f%%\n", j, g_slab_size_arr[j],
+                dbuf_append_snprintf(&dbuf, "    slot%-2d (%-4d B): %-4u / %-4u, hit %.3f%%\n", j, g_slab_size_arr[j],
                     ATOM_LOAD(&attr->slab_used[j], MORDER_RELAXED), attr->slab_node_cnt[j], 
                     (double)ATOM_LOAD(&attr->slab_hit[j], MORDER_RELAXED)/ATOM_LOAD(&attr->hit_total, MORDER_RELAXED) * 100);
             }
-            snprintf(temp_str + strlen(temp_str), sizeof(temp_str) - strlen(temp_str), "%s\n", str);
+            dbuf_append_snprintf(&dbuf, "\n");
             ++ i;
         }
         attr = mem_type_attr_next(attr);
     }
-    cli_printf(ctx, "%s\n", temp_str);
+
+    dbuf_terminate(&dbuf);
+
+    cli_printf(ctx, "%s\n", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }
 
 #else

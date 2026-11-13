@@ -33,6 +33,7 @@
 #include "bh1750/bh1750.h"
 #define DEBUG_MOD_ID_SET        (DEBUG_MOD_SYSMON)
 #include "plat/debug.h"
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -218,9 +219,12 @@ void sysmon_show_cpu_usage_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *ar
     ev_with_spinlock(&g_sysmon_cpu_usage_lock)
         memcpy(temp, g_sysmon_cpu_usages, sizeof(double)*SYSMON_CPU_COUNTS);
 
-    cli_printf(ctx, "\r\n");
-    cli_printf(ctx, SYSMON_CPU_USAGE_FMT_HEAD, "cpu", "usage(%)");
-    cli_printf(ctx, SYSMON_CPU_USAGE_FMT_HEAD, "---", "--------");
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
+
+    dbuf_append_snprintf(&dbuf, "\r\n");
+    dbuf_append_snprintf(&dbuf, SYSMON_CPU_USAGE_FMT_HEAD, "cpu", "usage(%)");
+    dbuf_append_snprintf(&dbuf, SYSMON_CPU_USAGE_FMT_HEAD, "---", "--------");
 
     for(size_t i = 0; i < SYSMON_CPU_COUNTS; ++ i)
     {
@@ -229,10 +233,12 @@ void sysmon_show_cpu_usage_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *ar
             snprintf(cpu_str, sizeof(cpu_str), "cpu_%zu", i-1);
         else
             snprintf(cpu_str, sizeof(cpu_str), "cpu");
-        cli_printf(ctx, SYSMON_CPU_USAGE_FMT_DATA, cpu_str, temp[i]);
+        dbuf_append_snprintf(&dbuf, SYSMON_CPU_USAGE_FMT_DATA, cpu_str, temp[i]);
     }
+    dbuf_terminate(&dbuf);
 
-    cli_printf(ctx, "\r\n");
+    cli_printf(ctx, "%s\n", dbuf_get_buffer(&dbuf));
+    dbuf_destroy(&dbuf);
 }
 
 error_code_e sysmon_sync_http_cgi_cb(json_builder_t *jb)

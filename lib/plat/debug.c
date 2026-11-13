@@ -29,6 +29,7 @@
 #include "plat/atom.h"
 #include "event/ev_lock.h"
 #include "proc/proc.h"
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -69,7 +70,7 @@ static const char* g_debug_mod_id_name_table[] = {
     "all",
     "core", "proc_hb", "rpc", "uds", "uss", "shm",
     "mp", "mp_fixed", "mp_nonfixed", "mp_slab",
-    "ev_timer", "ev_loop", "ev_thd", "thp", "swdg", "fifo", "json",
+    "ev_timer", "ev_loop", "ev_thd", "thp", "swdg", "fifo", "json", "dbuf",
     "cli", "web", "http", "syslog",
     "net", "zcap", "ftx", "arp", "tcp", "ping", "tftp", "cmcp",
     "led", "sht30", "ssd1306", "bh1750", "sysmon",
@@ -172,17 +173,19 @@ void _safe_printf(const char *fmt, ...)
 
 void debug_level_set_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
-    char temp_buf[256] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
+
     // 提取modid和level
     if(argc != 2)
     {
-        safe_snprintf(temp_buf, "-cli: Invalid Param.\n");
+        dbuf_append_snprintf(&dbuf, "-cli: Invalid Param.\n");
         goto done;
     }
     int modid = cli_param_parse_str_2_u32(argv[0]);
     if(modid < DEBUG_MOD_CORE || modid >= DEBUG_MOD_CNT)
     {
-        safe_snprintf(temp_buf, "-debug: Error modid: %d.\n", modid);
+        dbuf_append_snprintf(&dbuf, "-debug: Error modid: %d.\n", modid);
         goto done;
     }
     debug_level_e level;
@@ -196,7 +199,7 @@ void debug_level_set_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
         level = debug_level_major;
     else
     {
-        safe_snprintf(temp_buf, "-debug: Error level: %s.\n", argv[1]);
+        dbuf_append_snprintf(&dbuf, "-debug: Error level: %s.\n", argv[1]);
         goto done;
     }
 
@@ -204,22 +207,29 @@ void debug_level_set_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
         g_debug_module_level[modid] = level;
 
 done:
-    cli_printf(ctx, "%s", temp_buf);
+    dbuf_terminate(&dbuf);
+    cli_printf(ctx, "%s", dbuf_get_buffer(&dbuf));
+    dbuf_destroy(&dbuf);
 }
 
 void debug_level_show_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
-    char temp_buf[4096] = {};
     debug_level_e copy[DEBUG_MOD_CNT] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
 
     ev_with_rdlock(&g_debug_module_level_rwlock)
         memcpy(copy, g_debug_module_level, sizeof(debug_level_e) * DEBUG_MOD_CNT);
 
-    safe_snprintf(temp_buf, "\n" DBG_LEVEL_DUMP_HEAD_FMT DBG_LEVEL_DUMP_HEAD_FMT,
+    dbuf_append_snprintf(&dbuf, "\n" DBG_LEVEL_DUMP_HEAD_FMT DBG_LEVEL_DUMP_HEAD_FMT,
         "index", "module_name", "debug_level",
         "-----", "-----------", "-----------");
     for(int i = 0; i < DEBUG_MOD_CNT; ++ i)
-        safe_snprintf(temp_buf, DBG_LEVEL_DUMP_DATA_FMT, i, g_debug_mod_id_name_table[i], g_level_name_table[copy[i]]);
+        dbuf_append_snprintf(&dbuf, DBG_LEVEL_DUMP_DATA_FMT, i, g_debug_mod_id_name_table[i], g_level_name_table[copy[i]]);
 
-    cli_printf(ctx, "%s\n", temp_buf);
+    dbuf_terminate(&dbuf);
+
+    cli_printf(ctx, "%s\n", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }

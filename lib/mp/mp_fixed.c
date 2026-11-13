@@ -29,6 +29,7 @@
 #if MP_FIXED_DBG
 #include "cli/cli.h"
 #endif
+#include "dbuf/dbuf.h"
 
 /* ========================================================================== */
 /*                             Type Definitions                               */
@@ -416,29 +417,31 @@ static void _mp_fixed_recycle_thd_work(void *args)
 
 void mp_fixed_debug_show(cli_ctx_t *ctx, unsigned char argc, char *argv[])
 {
-    char temp_buf[4096] = {};
+    dbuf_t dbuf;
+    dbuf_init(&dbuf);
+
     // 查看attr信息
     ev_with_rdlock(&g_mem_type_attr_fixed_hash_rwlock)
     {
-        safe_snprintf(temp_buf, "\n                  MP_FIXED_ATTR\n");
-        safe_snprintf(temp_buf, "------------------------------------------------\n" MP_FIXED_ATTR_FMT_HEAD MP_FIXED_ATTR_FMT_HEAD, 
+        dbuf_append_snprintf(&dbuf, "\n                  MP_FIXED_ATTR\n");
+        dbuf_append_snprintf(&dbuf, "------------------------------------------------\n" MP_FIXED_ATTR_FMT_HEAD MP_FIXED_ATTR_FMT_HEAD, 
                                 "name", "size", "count", "used", "free",
                                 "----", "----", "-----", "----", "----");
         mem_type_attr_fixed_t *attr = mem_type_attr_fixed_hash_first(&g_mem_type_attr_fixed_hashtable);
         while(attr)
         {
-            safe_snprintf(temp_buf, MP_FIXED_ATTR_FMT_DATA, 
+            dbuf_append_snprintf(&dbuf, MP_FIXED_ATTR_FMT_DATA, 
                 attr->name, attr->node_size, attr->node_cnt, ATOM_LOAD(&attr->used, MORDER_ACQUIRE), ATOM_LOAD(&attr->free, MORDER_ACQUIRE));
             attr = mem_type_attr_fixed_hash_next(&g_mem_type_attr_fixed_hashtable, attr);
         }
-        safe_snprintf(temp_buf, "------------------------------------------------\n");
+        dbuf_append_snprintf(&dbuf, "------------------------------------------------\n");
     }
 
     // 查看aq信息
     ev_with_rdlock(&g_fixed_mp_recycle_aq_hash_rwlock)
     {
-        safe_snprintf(temp_buf, "\n           MP_FIXED_RECYCLE_QUEUE\n");
-        safe_snprintf(temp_buf, "------------------------------------------\n" MP_FIXED_RECYCLE_AQ_FMT_HEAD MP_FIXED_RECYCLE_AQ_FMT_HEAD,
+        dbuf_append_snprintf(&dbuf, "\n           MP_FIXED_RECYCLE_QUEUE\n");
+        dbuf_append_snprintf(&dbuf, "------------------------------------------\n" MP_FIXED_RECYCLE_AQ_FMT_HEAD MP_FIXED_RECYCLE_AQ_FMT_HEAD,
                                 "attr_name", "tid", "local", "remote",
                                 "---------", "---", "-----", "------"
         );
@@ -447,7 +450,7 @@ void mp_fixed_debug_show(cli_ctx_t *ctx, unsigned char argc, char *argv[])
         {
             // 根据recycle反推mp
             const fixed_mp_t *mp = container_of(recycle, fixed_mp_t, recycle);
-            safe_snprintf(temp_buf, 
+            dbuf_append_snprintf(&dbuf, 
                 MP_FIXED_RECYCLE_AQ_FMT_DATA,
                 mp->attr->name, recycle->tid,
                 mp_fixed_recycle_spsc_atom_queue_count(&recycle->local),
@@ -455,10 +458,14 @@ void mp_fixed_debug_show(cli_ctx_t *ctx, unsigned char argc, char *argv[])
             );
             recycle = mp_fixed_recycle_hash_next(&g_fixed_mp_recycle_aq_hashtable, recycle);
         }
-        safe_snprintf(temp_buf, "------------------------------------------\n");
+        dbuf_append_snprintf(&dbuf, "------------------------------------------\n");
     }
 
-    cli_printf(ctx, "%s", temp_buf);
+    dbuf_terminate(&dbuf);
+
+    cli_printf(ctx, "%s\n", dbuf_get_buffer(&dbuf));
+
+    dbuf_destroy(&dbuf);
 }
 
 #else
