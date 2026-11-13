@@ -21,6 +21,8 @@
 #include "test.h"
 #include "plat/atom.h"
 #include "thp/thp.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_TEST)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Type Definitions                               */

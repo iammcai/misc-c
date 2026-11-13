@@ -35,6 +35,8 @@
 #include "sysmon/sysmon.h"
 #include "zcap/zcap.h"
 #include "mp/mp_nonfixed.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_HTTP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

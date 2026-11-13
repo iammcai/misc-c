@@ -21,6 +21,7 @@
 #include <unistd.h>
 
 #include "test_proc/test.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_TESTPROC)
 #include "plat/debug.h"
 #include "ipc/shm/shm.h"
 #include "rpc/rpc.h"

@@ -22,6 +22,7 @@
 
 #include "mp/mp_fixed.h"
 #include "event/ev_lock.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_MPFIXED)
 #include "plat/debug.h"
 #include "type/type_list.h"
 #include "event/ev_thread.h"

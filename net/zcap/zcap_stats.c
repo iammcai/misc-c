@@ -25,6 +25,8 @@
 #include "swdg/swdg.h"
 #include "fifo/fifo.h"
 #include "event/ev_lock.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_ZCAP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

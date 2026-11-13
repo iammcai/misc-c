@@ -21,7 +21,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "type/type_skiplist.h"
-#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

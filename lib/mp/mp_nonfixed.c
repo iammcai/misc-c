@@ -23,6 +23,7 @@
 
 #include "mp/mp.h"
 #include "mp/mp_nonfixed.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_MPNONFXIED)
 #include "plat/debug.h"
 #include "event/ev_lock.h"
 #include "type/type_skiplist.h"

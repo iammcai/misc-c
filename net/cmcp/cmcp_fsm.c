@@ -22,8 +22,10 @@
 #include <sys/prctl.h>
 
 #include "cmcp/cmcp.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "swdg/swdg.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_CMCP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

@@ -24,6 +24,7 @@
 #include <signal.h>
 
 #include "plat/compiler.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_CORE)
 #include "plat/debug.h"
 #include "proc/proc.h"
 #include "proc/heart_beat.h"

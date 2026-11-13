@@ -23,7 +23,7 @@
 
 #include "web/http.h"
 #include "plat/compiler.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 
 /* ========================================================================== */
 /*                           Function Prototypes                              */

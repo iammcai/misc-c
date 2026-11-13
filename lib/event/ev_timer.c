@@ -30,6 +30,7 @@
 #include "plat/atom.h"
 #include "event/ev_timer.h"
 #include "event/ev_lock.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_EVTIMER)
 #include "plat/debug.h"
 #include "mp/mp.h"
 #include "thp/thp.h"

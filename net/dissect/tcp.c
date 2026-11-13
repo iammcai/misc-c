@@ -25,6 +25,8 @@
 #include "net_comm.h"
 #include "mp/mp_fixed.h"
 #include "event/ev_timer.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_TCP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

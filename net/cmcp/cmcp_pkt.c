@@ -25,9 +25,11 @@
 #include "zcap/zcap.h"
 #include "ftx/ftx.h"
 #include "mp/mp_slab.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "msg_q/msg_q.h"
 #include "swdg/swdg.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_CMCP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

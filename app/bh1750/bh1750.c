@@ -31,6 +31,8 @@
 #include "led/led.h"
 #include "swdg/swdg.h"
 #include "syslog/syslog_api.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_BH1750)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

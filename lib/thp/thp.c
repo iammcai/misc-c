@@ -27,6 +27,8 @@
 #include "mp/mp_fixed.h"
 #include "plat/atom.h"
 #include "event/ev_lock.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_THP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Type Definitions                               */

@@ -25,6 +25,7 @@
 
 #include "event/ev_loop.h"
 #include "mp/mp.h"
+#define DEBUG_MOD_ID_SET    (DEBUG_MOD_EVLOOP)
 #include "plat/debug.h"
 #include "swdg/swdg.h"
 

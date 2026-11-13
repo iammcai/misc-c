@@ -1,7 +1,7 @@
 /*
  * Copyright (C) cai<sybstudy@yeah.net>. All rights reserved.
  *
- * @file    zctx.c
+ * @file    ftx.c
  * @brief   零拷贝发包实现
  *
  * @author  cai<sybstudy@yeah.net>
@@ -33,6 +33,8 @@
 #include "msg_q/msg_q.h"
 #include "cli/cli.h"
 #include "swdg/swdg.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_FTX)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

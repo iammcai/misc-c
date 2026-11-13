@@ -26,6 +26,8 @@
 #include "msg_q/msg_q.h"
 #include "event/ev_timer.h"
 #include "swdg/swdg.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_TFTP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

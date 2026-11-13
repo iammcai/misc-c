@@ -25,6 +25,8 @@
 #include "syslog/syslog_internal.h"
 #include "fifo/fifo.h"
 #include "event/ev_timer.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_SYSLOG)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

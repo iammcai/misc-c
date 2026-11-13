@@ -26,6 +26,8 @@
 #include "zcap/zcap.h"
 #include "event/ev_timer.h"
 #include "mp/mp_slab.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_PING)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

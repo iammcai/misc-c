@@ -28,6 +28,8 @@
 #include "test.h"
 #include "mp/mp_slab.h"
 #include "msg_q/msg_q.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_TEST)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Type Definitions                               */

@@ -31,6 +31,8 @@
 #include "led/led.h"
 #include "sht30/sht30.h"
 #include "bh1750/bh1750.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_SYSMON)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

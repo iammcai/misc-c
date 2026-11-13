@@ -27,6 +27,8 @@
 #include <errno.h>
 
 #include "net_comm.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_NET)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

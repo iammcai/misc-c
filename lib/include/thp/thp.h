@@ -24,7 +24,7 @@
 #include <pthread.h>
 
 #include "plat/compiler.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "type/type_hash.h"
 #include "type/type_list.h"
 #include "cli/cli.h"

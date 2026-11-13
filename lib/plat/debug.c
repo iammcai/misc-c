@@ -12,6 +12,7 @@
  *
  * @history
  *   1.0 | 2026-06-09 | cai | Initial creation.
+ *   1.1 | 2026-11-13 | cai | Add module debug control.
  */
 
 /* ========================================================================== */
@@ -30,21 +31,6 @@
 #include "proc/proc.h"
 
 /* ========================================================================== */
-/*                             Global Variables                               */
-/* ========================================================================== */
-
-// debug level set param
-cli_param_t debug_level_set_param[] = {
-    {
-        .short_name = '\0',
-        .type = PARAM_POS,
-        .required = 1,
-        .help = "support: none / normal / major / error / all",
-    },
-    {},
-};
-
-/* ========================================================================== */
 /*                             Macro Definitions                              */
 /* ========================================================================== */
 
@@ -52,13 +38,17 @@ cli_param_t debug_level_set_param[] = {
 #define DBG_LEN_MAX     (256)
 
 /* ========================================================================== */
-/*                          Global/Static Variables                           */
+/*                             Global Variables                               */
 /* ========================================================================== */
 
-// 全局调试等级
-static ATOMIC_UINT8_T g_debug_level = debug_level_none;
+// debug module mask
+static debug_level_e g_debug_module_level[DEBUG_MOD_CNT] = {};
+// lock
+static ev_rwlock_t g_debug_module_level_rwlock = EV_RWLOCK_INITIALIZER;
+
 // 全局互斥锁，所有打印都需要
 ev_mutex_t g_printf_mtx = EV_MUTEX_INITIALIZER;
+
 // level - name 对照表
 const char *level_name_table[debug_level_cnt] = {
     "none",
@@ -73,23 +63,42 @@ const char *level_name_table[debug_level_cnt] = {
 /*                           Function Definition                              */
 /* ========================================================================== */
 
-void _debug_printf(debug_level_e level, const char *file, const char *func, int line, const char *usr_fmt, ...)
+//
+
+void _debug_printf(
+    debug_mod_id_e modid,
+    debug_level_e level,
+    const char *file,
+    const char *func,
+    int line,
+    const char *usr_fmt,
+    ...
+)
 {
-    debug_level_e cur_level = ATOM_LOAD(&g_debug_level, MORDER_ACQUIRE);
+    if(unlikely(level >= debug_level_cnt))
+        return;
+
+    debug_level_e cur_level;
+    ev_with_rdlock(&g_debug_module_level_rwlock)
+        cur_level = g_debug_module_level[modid];
+
+    // 决定是否打印
+    int exit = 0;
+    if(level == debug_level_always)                 // 指定alz时一定打印
+        exit = 0;
+    else if(cur_level == debug_level_all)           // 模式all时一定打印
+        exit = 0;
+    else if(cur_level == debug_level_none)          // 模式为none，不打印
+        exit = 1;
+    else if(cur_level != level)                     // 等级不匹配，不打印
+        exit = 1;
+    if(exit)
+        return;
+
     va_list list;
     char dbg_fmt[DBG_LEN_MAX] = {};
     char name[16];      // prctl设置的名字最长15
-
     prctl(PR_GET_NAME, name);
-
-    if(cur_level == debug_level_none && level != debug_level_always && level != debug_level_error)
-        return;
-    else if(cur_level == debug_level_normal && level != debug_level_normal)
-        return;
-    else if(cur_level == debug_level_major && level != debug_level_major)
-        return;
-    else if(cur_level == debug_level_error && level != debug_level_error)
-        return;
 
     const char *fmt = NULL;
     switch(level)
@@ -133,49 +142,4 @@ void _safe_printf(const char *fmt, ...)
         vprintf(fmt, list);     // 输出
 
     va_end(list);
-}
-
-void debug_level_set(debug_level_e level)
-{
-    if(level == debug_level_always)
-        return;
-
-    ATOM_STORE(&g_debug_level, level, MORDER_RELEASE);
-}
-
-static attr_force_inline void* cli_set_debug_level_hook(unsigned char argc, char* argv[])
-{
-    if(argc != 1)
-    {
-        safe_printf("Error param count\n");
-        return NULL;
-    }
-
-    unsigned char i = 0;
-    for(; i < debug_level_cnt; ++ i)
-    {
-        if(!strcmp(level_name_table[i], argv[0]))
-            break;
-    }
-    if(i == debug_level_cnt)
-    {
-        safe_printf("Error debug level: %s\n", argv[0]);
-        return NULL;
-    }
-
-    debug_level_set(i);
-    
-    return NULL;
-}
-
-static inline void* cli_get_debug_level_hook(unsigned char argc, char* argv[])
-{
-    safe_printf("%s\n", level_name_table[ATOM_LOAD(&g_debug_level, MORDER_ACQUIRE)]);
-
-    return NULL;
-}
-
-void debug_init()
-{
-    dbg_major("debug module init ok");
 }

@@ -24,7 +24,7 @@
 #include <stddef.h>
 
 #include "plat/compiler.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

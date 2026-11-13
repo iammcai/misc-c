@@ -26,6 +26,8 @@
 
 #include "cli/cli_pager.h"
 #include "event/ev_lock.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_CLI)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

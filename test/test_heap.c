@@ -21,6 +21,8 @@
 #define _POSIX_C_SOURCE 199309L
 #include "test.h"
 #include "type/type_heap.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_TEST)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Type Definitions                               */

@@ -21,6 +21,7 @@
 #include <stdio.h>
 
 #include "mp/mp_slab.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_MPFIXED)
 #include "plat/debug.h"
 #include "cli/cli.h"
 #include "event/ev_thread.h"

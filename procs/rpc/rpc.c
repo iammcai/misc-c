@@ -47,6 +47,8 @@
 #include "type/type_hash.h"
 #include "event/ev_lock.h"
 #include "event/ev_sem.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_RPC)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

@@ -29,6 +29,8 @@
 #include "sht30/sht30.h"
 #include "event/ev_timer.h"
 #include "sysmon/sysmon.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_SSD1306)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

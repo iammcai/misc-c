@@ -1,7 +1,7 @@
 /*
  * Copyright (C) cai<sybstudy@yeah.net>. All rights reserved.
  *
- * @file    uss.h
+ * @file    uss.c
  * @brief   ipc-unix_stream_socket实现
  *
  * @author  cai<sybstudy@yeah.net>
@@ -28,6 +28,8 @@
 
 #include "ipc/uss/uss.h"
 #include "mp/mp.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_USS)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

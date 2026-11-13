@@ -26,6 +26,8 @@
 #include "plat/atom.h"
 #include "event/ev_loop.h"
 #include "swdg/swdg.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_EVTHD)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

@@ -24,7 +24,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "rpc/rpc.h"
 #include "syslog/syslog_api.h"
 

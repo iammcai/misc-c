@@ -20,6 +20,8 @@
 
 #include "fifo/fifo.h"
 #include "mp/mp.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_FIFO)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

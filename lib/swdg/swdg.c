@@ -24,6 +24,7 @@
 #include "swdg/swdg.h"
 #include "plat/atom.h"
 #include "plat/compiler.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_SWDG)
 #include "plat/debug.h"
 #include "type/type_hash.h"
 #include "mp/mp.h"

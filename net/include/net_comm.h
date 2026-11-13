@@ -27,7 +27,7 @@
 #include <arpa/inet.h>
 #include <ctype.h>
 #include "plat/compiler.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "mp/mp.h"
 
 /* ========================================================================== */

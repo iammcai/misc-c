@@ -21,6 +21,7 @@
 #include <pthread.h>
 
 #include "cmcp/cmcp.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_CMCP)
 #include "plat/debug.h"
 
 /* ========================================================================== */

@@ -29,6 +29,8 @@
 #include "event/ev_timer.h"
 #include "mp/mp_slab.h"
 #include "event/ev_thread.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_ARP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Type Definitions                               */

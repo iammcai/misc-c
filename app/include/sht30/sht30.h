@@ -22,7 +22,7 @@
 /* ========================================================================== */
 
 #include "plat/compiler.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "json_util/json_util.h"
 #include "cli/cli.h"
 

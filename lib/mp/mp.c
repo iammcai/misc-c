@@ -29,6 +29,8 @@
 #include "cli/cli.h"
 #include "event/ev_lock.h"
 #include "rpc/rpc.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_MP)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

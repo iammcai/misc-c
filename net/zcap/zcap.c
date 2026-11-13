@@ -33,6 +33,7 @@
 #include <sys/prctl.h>
 
 #include "zcap/zcap_internal.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_ZCAP)
 #include "plat/debug.h"
 #include "event/ev_thread.h"
 #include "mp/mp_nonfixed.h"

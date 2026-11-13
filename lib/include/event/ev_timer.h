@@ -26,7 +26,7 @@
 #include <string.h>
 
 #include "plat/compiler.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "type/type_heap.h"
 
 /* ========================================================================== */
@@ -60,7 +60,8 @@ typedef void (*ev_timer_cb_func)(void *args);
  */
 static attr_force_inline error_code_e realtime_get(int *hour, int *min, int *sec)
 {
-    pfm_ensure_ret(hour && min && sec, ERR_BAD_PARAM);
+    if(!(hour && min && sec))
+        return ERR_BAD_PARAM;
 
     struct timespec ts = {};
     clock_gettime(CLOCK_REALTIME, &ts);
@@ -87,7 +88,8 @@ static attr_force_inline error_code_e realtime_get(int *hour, int *min, int *sec
 static attr_force_inline error_code_e realtime_get_str(char *buf, size_t buf_size)
 {
     // 检查buf长度，2026-01-01 23:59:59，至少需要20B
-    pfm_ensure_ret(buf && buf_size >= 20, ERR_BAD_PARAM);
+    if(!(buf && buf_size >= 20))
+        return ERR_BAD_PARAM;
 
     memset(buf, 0, buf_size);
     struct tm tm_info = {};
@@ -112,7 +114,8 @@ static attr_force_inline error_code_e realtime_get_str(char *buf, size_t buf_siz
 static attr_force_inline error_code_e realtime_get_str_brief(char *buf, size_t buf_size)
 {
     // "MM-DD HH:MM:SS" = 14字符 + '\0' = 15B
-    pfm_ensure_ret(buf && buf_size >= 16, ERR_BAD_PARAM);
+    if(!(buf && buf_size >= 16))
+        return ERR_BAD_PARAM;
 
     struct timespec ts = {};
     struct tm tm_info = {};

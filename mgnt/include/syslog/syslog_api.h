@@ -24,7 +24,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#include "plat/debug.h"
+#include "plat/error.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

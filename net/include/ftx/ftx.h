@@ -24,7 +24,7 @@
 #include "net_comm.h"
 #include "plat/compiler.h"
 #include "type/type_hash.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 #include "mp/mp.h"
 #include "cli/cli.h"
 

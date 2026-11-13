@@ -8,10 +8,11 @@
  * @date    2026-06-09
  * @version 1.0
  *
- * @note    
+ * @note    include "plat/debug.h"前需要定义DEBUG_MOD_ID_SET
  *
  * @history
  *   1.0 | 2026-06-09 | cai | Initial creation.
+ *   1.1 | 2026-11-13 | cai | Add module debug control.
  */
 
 #ifndef __DEBUG_H__
@@ -39,69 +40,55 @@ typedef enum{
     debug_level_cnt,
 }debug_level_e;
 
-// 错误码枚举
+// debug模块id，偏移量
 typedef enum{
-    ERR_NO_ERROR = 0,               // 无错误
-    ERR_BAD_PARAM,                  // 参数错误
-    ERR_NO_MEM,                     // 内存不足
-    ERR_NOT_SUPPORT,                // 未支持
-    ERR_SYS_API_ERROR,              // 系统API报错
-    ERR_NO_DEV,                     // 设备不存在
-    ERR_NO_OPER,                    // 实际无操作
+    DEBUG_MOD_UNKNOWN = 0,
 
-    // rpc
-    ERR_RPC_START = 100,            // rpc错误码起始
-    ERR_RPC_SYNC_POOL_FULL,         // 同步调用池满
-    ERR_RPC_SYNC_TIMEOUT,           // 同步调用超时
-    ERR_RPC_SERVER_FUNC_NOT_EXIST,  // 服务函数不存在
-    ERR_RPC_SYNC_CTX_ERROR,         // 同步调用上下文出错
-    ERR_RPC_IN_PARAM_TLV_NOT_EXIST,     // rpc调用入参数中tlv不存在
-    ERR_RPC_OUT_PARAM_TLV_NOT_EXIST,    // rpc调用出参数中tlv不存在
+    DEBUG_MOD_CORE,             // core
+    DEBUG_MOD_PROC_HB,          // process heartbeat
+    DEBUG_MOD_RPC,              // rpc
+    DEBUG_MOD_UDS,              // unix dgram socket
+    DEBUG_MOD_USS,              // unix stream socket
+    DEBUG_MOD_SHM,              // share memory
 
-    // timer
-    ERR_EV_TIMER_START = 200,       // 定时器错误码起始
-    ERR_EV_TIMER_CREATE_FAIL,       // 定时器创建失败
+    DEBUG_MOD_MP,               // mp
+    DEBUG_MOD_MPFIXED,          // mp fixed
+    DEBUG_MOD_MPNONFXIED,       // mp nonfixed
+    DEBUG_MOD_MPSLAB,           // mp slab
 
-    // web模块，http模块
-    ERR_WEB_START = 800,            // web错误码起始
-    ERR_WEB_INIT_FAIL,              // 初始化失败
-    ERR_WEB_HTTP_CGI_NOT_FOUND,     // cgi接口不存在
-    ERR_WEB_HTTP_CGI_RESP_ERROR,    // 获取cgi响应失败
+    DEBUG_MOD_EVTIMER,          // ev timer
+    DEBUG_MOD_EVLOOP,           // ev loop
+    DEBUG_MOD_EVTHD,            // ev thread
+    DEBUG_MOD_THP,              // thread pool
+    DEBUG_MOD_SWDG,             // sw wtd
+    DEBUG_MOD_FIFO,             // first in first out
+    DEBUG_MOD_JSON,             // json util
 
-    // ftx模块
-    ERR_FTX_START = 900,            // ftx错误码起始
-    ERR_FTX_SOCKET_FAIL,            // socket操作错误
-    ERR_FTX_IOCTL_FAIL,             // io ctl操作错误
+    DEBUG_MOD_CLI,              // cli
+    DEBUG_MOD_WEB,              // web
+    DEBUG_MOD_HTTP,             // http
+    DEBUG_MOD_SYSLOG,           // syslog
 
-    // nt模块
-    ERR_NT_START = 1000,            // net tool错误码起始
-    ERR_NT_SOCK_ERROR,              // socket出错
-    ERR_NT_IF_ERROR,                // 接口错误
-    ERR_NT_CIDR_INVALID,            // cidr地址错误
-    ERR_NT_ARP_CACHE_NOT_EXIST,     // arp cache不存在
-    ERR_NT_ARP_SEND_FAIL,           // 发送arp失败
-    ERR_NT_PING_DMAC_UNKNOWN,       // ping目的mac未知
-    ERR_NT_TFTP_FILE_FAIL,          // tftp打开文件失败
+    DEBUG_MOD_NET,              // net
+    DEBUG_MOD_ZCAP,             // zcap
+    DEBUG_MOD_FTX,              // ftx
+    DEBUG_MOD_ARP,              // arp
+    DEBUG_MOD_TCP,              // tcp
+    DEBUG_MOD_PING,             // ping
+    DEBUG_MOD_TFTP,             // tftp
+    DEBUG_MOD_CMCP,             // cmcp
+    
+    DEBUG_MOD_LED,              // led
+    DEBUG_MOD_SHT30,            // sht30
+    DEBUG_MOD_SSD1306,          // ssd1306
+    DEBUG_MOD_BH1750,           // bh1750
+    DEBUG_MOD_SYSMON,           // sys mon
 
-    // SHT30
-    ERR_SHT30_START = 1200,         // sht30错误码开始
-    ERR_SHT30_DEVICE_NOT_EXIST,     // sht30设备不存在
-    ERR_SHT30_ATTR_NOT_EXIST,       // sht30属性不存在
-    ERR_SHT30_HW_ERR,               // 硬件错误
+    DEBUG_MOD_TESTPROC,         // test process
+    DEBUG_MOD_TEST,             // test
 
-    // json
-    ERR_JSON_START = 1300,          // json错误码起始
-    ERR_JSON_DEPTH_MAX,             // json嵌套深度超出
-    ERR_JSON_END_WITHOUT_START,     // 没有start即调用end
-    ERR_JSON_FRAME_TYPE_MISMATCH,   // frame匹配失败，比如{]
-
-    // syslog
-    ERR_SYSLOG_START = 1400,        // syslog错误码起始
-    ERR_SYSLOG_BUFFER_NO_EXIST,     // syslog buffer不存在
-    ERR_SYSLOG_BUFFER_WRITE_FAIL,   // syslog buffer写入失败
-    ERR_SYSLOG_FLASH_FILE_NO_EXIST, // 日志flash文件不存在
-
-}error_code_e;
+    DEBUG_MOD_CNT,              // count
+}debug_mod_id_e;
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -118,19 +105,19 @@ typedef enum{
  * 外部使用，区分调试等级
  */
 #define dbg(fmt, args...)   \
-    _debug_printf(debug_level_normal, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
+    _debug_printf(DEBUG_MOD_ID_SET, debug_level_normal, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
 /* dbg end */
 
 #define dbg_major(fmt, args...) \
-    _debug_printf(debug_level_major, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
+    _debug_printf(DEBUG_MOD_ID_SET, debug_level_major, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
 /* dbg_major end */
 
 #define dbg_error(fmt, args...)     \
-    _debug_printf(debug_level_error, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
+    _debug_printf(DEBUG_MOD_ID_SET, debug_level_error, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
 /* dbg_error end */
 
 #define dbg_always(fmt, args...)    \
-    _debug_printf(debug_level_always, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
+    _debug_printf(DEBUG_MOD_ID_SET, debug_level_always, __FILE_NAME__, __func__, __LINE__, fmt, ##args);   \
 /* dbg_always end */
 
 #define dbg_func_in()   \
@@ -210,13 +197,9 @@ typedef enum{
 /* ========================================================================== */
 
 /**
- * @brief       init debug module
- */
-extern void debug_init();
-
-/**
  * @brief       debug printf
  * 
+ * @param[in]   modid   - module id
  * @param[in]   level   - debug level
  * @param[in]   file    - file name
  * @param[in]   func    - function name
@@ -225,14 +208,15 @@ extern void debug_init();
  * @param[in]   ...     - args
  * 
  */
-extern void _debug_printf(debug_level_e level, const char *file, const char *func, int line, const char *usr_fmt, ...);
-
-/**
- * @brief       set debug level
- * 
- * @param[in]   level   - debug level, none, normal, maj, err, all
- */
-extern void debug_level_set(debug_level_e level);
+extern void _debug_printf(
+    debug_mod_id_e modid,
+    debug_level_e level,
+    const char *file,
+    const char *func,
+    int line,
+    const char *usr_fmt,
+    ...
+);
 
 /**
  * @brief       safe printf

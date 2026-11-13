@@ -29,6 +29,8 @@
 #include "ipc/uds/uds.h"
 #include "event/ev_timer.h"
 #include "mp/mp.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_PROC_HB)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

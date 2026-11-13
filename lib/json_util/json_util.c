@@ -23,6 +23,8 @@
 
 #include "json_util/json_util.h"
 #include "mp/mp.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_JSON)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

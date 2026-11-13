@@ -50,6 +50,8 @@
 #include "swdg/swdg.h"
 #include "proc/heart_beat.h"
 #include "bh1750/bh1750.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_CLI)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

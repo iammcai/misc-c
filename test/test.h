@@ -27,7 +27,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "type/type_list.h"
-#include "plat/debug.h"
+#include "plat/error.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

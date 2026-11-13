@@ -35,6 +35,8 @@
 #include "mp/mp_nonfixed.h"
 #include "zcap/zcap.h"
 #include "swdg/swdg.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_WEB)
+#include "plat/debug.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */

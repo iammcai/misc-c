@@ -21,6 +21,7 @@
 #include "plat/atom.h"
 #include "cli/cli_gnurl.h"
 #include "cli/cli_trie.h"
+#define DEBUG_MOD_ID_SET        (DEBUG_MOD_CLI)
 #include "plat/debug.h"
 
 /* ========================================================================== */
