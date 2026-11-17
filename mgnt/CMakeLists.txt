@@ -3,8 +3,9 @@ add_library(Mgnt STATIC
     cli/cli.c
     cli/cli_gnurl.c
     cli/cli_pager.c
-    web/http.c
-    web/web.c
+    httpd/backend/parser.c
+    httpd/backend/server.c
+    httpd/backend/router.c
     syslog/syslog_client.c
     syslog/syslog_query.c
     syslog/syslog_proc.c

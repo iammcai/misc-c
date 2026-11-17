@@ -63,8 +63,8 @@
 
 // ssh端口号
 #define SSH_TCP_PORT            (22)
-// misc-c web端口号
-#define MISC_C_WEB_TCP_PORT     (8080)
+// misc-c httpd端口号
+#define MISC_C_HTTPD_TCP_PORT       (9090)
 // dns端口号
 #define DNS_UDP_PORT            (53)
 // dhcp服务端口号

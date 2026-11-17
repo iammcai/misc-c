@@ -71,7 +71,7 @@ static const char* g_debug_mod_id_name_table[] = {
     "core", "proc_hb", "rpc", "uds", "uss", "shm",
     "mp", "mp_fixed", "mp_nonfixed", "mp_slab",
     "ev_timer", "ev_loop", "ev_thd", "thp", "swdg", "fifo", "json", "dbuf",
-    "cli", "web", "http", "syslog",
+    "cli", "httpd", "syslog",
     "net", "zcap", "ftx", "arp", "tcp", "ping", "tftp", "cmcp",
     "led", "sht30", "ssd1306", "bh1750", "sysmon",
     "test_proc", "test"

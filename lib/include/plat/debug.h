@@ -67,8 +67,7 @@ typedef enum{
     DEBUG_MOD_DBUF,             // dynamic buffer
 
     DEBUG_MOD_CLI,              // cli
-    DEBUG_MOD_WEB,              // web
-    DEBUG_MOD_HTTP,             // http
+    DEBUG_MOD_HTTPD,            // httpd/web
     DEBUG_MOD_SYSLOG,           // syslog
 
     DEBUG_MOD_NET,              // net

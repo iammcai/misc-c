@@ -45,7 +45,6 @@
 #include "nt/ping.h"
 #include "nt/tftp.h"
 #include "cmcp/cmcp.h"
-#include "web/web.h"
 #include "led/led.h"
 #include "sht30/sht30.h"
 #include "ssd1306/ssd1306.h"
@@ -56,6 +55,7 @@
 #include "syslog/syslog_api.h"
 #include "bh1750/bh1750.h"
 #include "dbuf/dbuf.h"
+#include "httpd/httpd_api.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -228,7 +228,8 @@ static const module_init_entry_t module_init_core_table[] = {
     MODULE_INIT_ENTRY(ping_init,            ping_module_init),
     MODULE_INIT_ENTRY(tftp_init,            tftp_module_init),
     MODULE_INIT_ENTRY(cmcp_init,            cmcp_module_init),
-    MODULE_INIT_ENTRY(web_init,             web_module_init),
+    // MODULE_INIT_ENTRY(web_init,             web_module_init),
+    MODULE_INIT_ENTRY(httpd_init,           httpd_module_init),
     MODULE_INIT_ENTRY(led_init,             led_module_init),
     MODULE_INIT_ENTRY(sht30_init,           sht30_module_init),
     MODULE_INIT_ENTRY(ssd1306_init,         ssd1306_module_init),
@@ -247,7 +248,8 @@ static const module_exit_entry_t module_exit_core_table[] = {
     MODULE_EXIT_ENTRY(ssd1306_exit,         ssd1306_module_exit),
     MODULE_EXIT_ENTRY(sht30_exit,           sht30_module_exit),
     MODULE_EXIT_ENTRY(led_exit,             led_module_exit),
-    MODULE_EXIT_ENTRY(web_exit,             web_module_exit),
+    //MODULE_EXIT_ENTRY(web_exit,             web_module_exit),
+    MODULE_EXIT_ENTRY(httpd_exit,           httpd_module_exit),
     MODULE_EXIT_ENTRY(cmcp_exit,            cmcp_module_exit),
     MODULE_EXIT_ENTRY(tftp_exit,            tftp_module_exit),
     MODULE_EXIT_ENTRY(ping_exit,            ping_module_exit),

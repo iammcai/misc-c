@@ -199,6 +199,31 @@ size_t dbuf_get_size(dbuf_t *buf)
     return buf ? buf->size : 0;
 }
 
+error_code_e dbuf_peek(dbuf_t *buf, char *dest, size_t size)
+{
+    pfm_ensure_ret(buf && dest && size <= buf->size && size > 0, ERR_BAD_PARAM);
+
+    memcpy(dest, buf->data, size);
+
+    return ERR_NO_ERROR;
+}
+
+error_code_e dbuf_read(dbuf_t *buf, char *dest, size_t size)
+{
+    pfm_ensure_ret(buf && size <= buf->size && size > 0, ERR_BAD_PARAM);
+
+    if(dest)
+        memcpy(dest, buf->data, size);
+    
+    // 剩余数据迁移
+    size_t remain = buf->size - size;
+    if(remain)
+        memmove(buf->data, buf->data + size, remain);
+    buf->size = remain;
+
+    return ERR_NO_ERROR;
+}
+
 error_code_e dbuf_copy_buffer(dbuf_t *buf, char *dest, size_t size)
 {
     pfm_ensure_ret(buf && dest && size >= buf->size, ERR_BAD_PARAM);

@@ -307,6 +307,19 @@ void sysmon_cpu_usage_get(double *usage)
     *usage = temp[0];
 }
 
+error_code_e sys_realtime_http_cgi_cb(json_builder_t *jb)
+{
+    struct timespec ts;
+    realtime_get_timestamp(&ts);
+    long long ms = ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+
+    json_object_start(jb);
+    json_add_int(jb, "realtime", ms);
+    json_object_end(jb);
+
+    return ERR_NO_ERROR;
+}
+
 void sysmon_module_init()
 {
     // 启动事件线程来持续更新CPU利用率

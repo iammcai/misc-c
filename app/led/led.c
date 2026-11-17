@@ -22,7 +22,6 @@
 #include "led/led.h"
 #include "led/miscc_led_ioctl.h"
 #include "plat/atom.h"
-#include "web/web.h"
 #include "syslog/syslog_api.h"
 #define DEBUG_MOD_ID_SET        (DEBUG_MOD_LED)
 #include "plat/debug.h"

@@ -56,6 +56,11 @@ extern void sysmon_cpu_usage_get(double *usage);
 extern void sysmon_show_cpu_usage_cli_hook(cli_ctx_t *ctx, unsigned char argc, char *argv[]);
 
 /**
+ * @brief       http response for cgi: /api/sys/realtime
+ */
+extern error_code_e sys_realtime_http_cgi_cb(json_builder_t *jb);
+
+/**
  * @brief       init sysmon module
  */
 extern void sysmon_module_init();

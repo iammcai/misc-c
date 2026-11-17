@@ -22,6 +22,7 @@
 /* ========================================================================== */
 
 #include <stddef.h>
+#include <assert.h>
 
 #include "plat/compiler.h"
 #include "plat/error.h"
@@ -132,6 +133,28 @@ extern char* dbuf_get_buffer(dbuf_t *buf);
  * @retval      size of buffer
  */
 extern size_t dbuf_get_size(dbuf_t *buf);
+
+/**
+ * @brief       非消费式读取
+ * 
+ * @param[in]   buf
+ * @param[in]   dest
+ * @param[in]   size    - size of dest，需要读取的长度
+ * 
+ * @retval      error code
+ */
+extern error_code_e dbuf_peek(dbuf_t *buf, char *dest, size_t size);
+
+/**
+ * @brief       消费式读取
+ * 
+ * @param[in]   buf
+ * @param[in]   dest    - if dest is not NULL, copy into dest
+ * @param[in]   size    - 需要消费的长度
+ * 
+ * @retval      error code
+ */
+extern error_code_e dbuf_read(dbuf_t *buf, char *dest, size_t size);
 
 /**
  * @brief       深拷贝buffer

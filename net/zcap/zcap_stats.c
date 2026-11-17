@@ -221,7 +221,7 @@ void _zcap_stats_protocol_handle(zcap_alz_stats_t *stats, zcap_packet_t *packet)
                 stats->ssh ++;
                 return;
             }
-            else if(dport == MISC_C_WEB_TCP_PORT)
+            else if(dport == MISC_C_HTTPD_TCP_PORT)
             {
                 stats->miscc_web ++;
                 return;
