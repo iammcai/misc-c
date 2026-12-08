@@ -51,6 +51,7 @@ typedef enum{
     DEBUG_MOD_UDS,              // unix dgram socket
     DEBUG_MOD_USS,              // unix stream socket
     DEBUG_MOD_SHM,              // share memory
+    DEBUG_MOD_FILTER,           // filter
 
     DEBUG_MOD_MP,               // mp
     DEBUG_MOD_MPFIXED,          // mp fixed

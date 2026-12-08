@@ -23,6 +23,7 @@ add_library(Lib STATIC
     fifo/fifo.c
     json_util/json_util.c
     dbuf/dbuf.c
+    filter/filter.c
 )
 
 # 保存临时文件
