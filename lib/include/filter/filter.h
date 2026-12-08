@@ -22,6 +22,7 @@
 /* ========================================================================== */
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include "plat/compiler.h"
 #include "plat/error.h"
@@ -29,6 +30,14 @@
 /* ========================================================================== */
 /*                             Macro Definitions                              */
 /* ========================================================================== */
+
+//
+
+// 均值滤波窗口默认值
+#define FILTER_MEAN_WINDOW_DEFAULT      (4)
+
+// 限幅滤波最大拒绝次数默认
+#define FILTER_AMPLITUDE_LIMIT_REJECT_MAX_DEFAULT   (3)
 
 /**
  * 声明滤波器，内部用
@@ -58,10 +67,23 @@ static filter_mean_args_t filter_mean_args_ ## name = { \
 _declare_filter(name, FILTER_TYPE_MEAN, &filter_mean_args_ ## name) \
 
 /**
+ * 声明限幅滤波器，外部用
+ */
+#define declare_filter_amplitude_limit(name, _threshold, _reject_max)   \
+static filter_amplitude_limit_args_t filter_amplitude_limit_args_ ## name = { \
+    .threshold = _threshold,    \
+    .reject_count = 0,  \
+    .reject_max = _reject_max == 0 ? FILTER_AMPLITUDE_LIMIT_REJECT_MAX_DEFAULT : _reject_max,   \
+    .last_output = 0,   \
+    .first_filter = 1,  \
+};  \
+_declare_filter(name, FILTER_TYPE_AMPLITUDE_LIMIT, &filter_amplitude_limit_args_ ## name)   \
+
+/**
  * 滤波，外部用
  */
-#define filter_filter(name, raw)    \
-    filter_filtering(&filter ## _name, raw)     \
+#define filter_filter(name, raw, res)   \
+    filter_filtering(&filter ## _name, raw, &res)   \
 
 /* ========================================================================== */
 /*                             Type Definitions                               */
@@ -69,7 +91,8 @@ _declare_filter(name, FILTER_TYPE_MEAN, &filter_mean_args_ ## name) \
 
 // 滤波类型枚举
 typedef enum{
-    FILTER_TYPE_MEAN = 0,   // 均值滤波
+    FILTER_TYPE_MEAN = 0,           // 均值滤波
+    FILTER_TYPE_AMPLITUDE_LIMIT,    // 限幅滤波
 
     FILTER_TYPE_COUNT       // 数量
 }filter_type_e;
@@ -89,9 +112,20 @@ typedef struct{
     double sum;             // 当前和
 }filter_mean_args_t;
 
+// 限幅滤波参数
+typedef struct{
+    double threshold;       // 变化阈值
+    size_t reject_count;    // 连续拒绝次数
+    size_t reject_max;      // 最大允许拒绝次数
+    double last_output;     // 上次合法输出
+    uint8_t first_filter;   // 首次滤波标记
+}filter_amplitude_limit_args_t;
+
 /* ========================================================================== */
 /*                           Function Prototypes                              */
 /* ========================================================================== */
+
+//
 
 /**
  * @brief       init filter
@@ -112,9 +146,10 @@ extern void filter_deinit(filter_t *filter);
  * 
  * @param[in]   filter
  * @param[in]   raw     - 原始数据
+ * @param[out]  res     - result
  * 
- * @retval      result
+ * @retval      errorcode
  */
-extern double filter_filtering(filter_t *filter, double raw);
+extern error_code_e filter_filtering(filter_t *filter, double raw, double *res);
 
 #endif

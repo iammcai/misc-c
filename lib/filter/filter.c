@@ -29,10 +29,7 @@
 
 // 检查filter合法
 #define FILTER_IS_VALID(f)  \
-    ((f) && ((f)->type >= 0) && ((f)->type < FILTER_TYPE_COUNT))    \
-
-// 均值滤波窗口默认值
-#define FILTER_MEAN_WINDOW_DEFAULT      (4)
+    ((f) && ((f)->type < FILTER_TYPE_COUNT) && (f)->args)   \
 
 /* ========================================================================== */
 /*                             Type Definitions                               */
@@ -42,7 +39,7 @@
 typedef struct{
     void (*init)(filter_t *filter);     // 初始化
     void (*deinit)(filter_t *filter);   // 析构
-    double (*filter)(filter_t *filter, double raw);     // 滤波
+    error_code_e (*filter)(filter_t *filter, double raw, double *res);    // 滤波
 }filter_ops_t;
 
 /* ========================================================================== */
@@ -72,12 +69,26 @@ static attr_force_inline void _filter_mean_deinit(filter_t *filter);
  * 
  * @param[in]   filter
  * @param[in]   raw     - 原始值
+ * @param[out]  res     - result
  * 
  * @retval      滤波输出
  * 
  * @note        应用均值滤波
  */
-static double _filter_mean_filter(filter_t *filter, double raw);
+static error_code_e _filter_mean_filter(filter_t *filter, double raw, double *res);
+
+/**
+ * @brief       filter by amplitude limit filter
+ * 
+ * @param[in]   filter
+ * @param[in]   raw     - 原始值
+ * @param[out]  res     - result
+ * 
+ * @retval      滤波输出
+ * 
+ * @note        应用限幅滤波
+ */
+static error_code_e _filter_amplitude_limit_filter(filter_t *filter, double raw, double *res);
 
 /* ========================================================================== */
 /*                             Global Variables                               */
@@ -90,6 +101,11 @@ static filter_ops_t g_filter_ops_table[FILTER_TYPE_COUNT] = {
         .deinit = _filter_mean_deinit,
         .filter = _filter_mean_filter,
     },
+    [FILTER_TYPE_AMPLITUDE_LIMIT] = {
+        .init = NULL,
+        .deinit = NULL,
+        .filter = _filter_amplitude_limit_filter,
+    }
 };
 
 /* ========================================================================== */
@@ -103,7 +119,8 @@ static inline void _filter_mean_init(filter_t *filter)
     // 修正window
     if(args->window == 0)   args->window = FILTER_MEAN_WINDOW_DEFAULT;
     // 申请数组内存
-    args->data = mp_calloc(args->window, sizeof(double));
+    if(!args->data)
+        args->data = mp_calloc(args->window, sizeof(double));
     pfm_ensure_ret_void(args->data);
 }
 
@@ -113,14 +130,16 @@ static inline void _filter_mean_deinit(filter_t *filter)
 
     // 释放数组内存
     mp_free(args->data, sizeof(double) * args->window);
+    args->data = NULL;
 }
 
-static double _filter_mean_filter(filter_t *filter, double raw)
+static error_code_e _filter_mean_filter(filter_t *filter, double raw, double *res)
 {
-    pfm_ensure_ret(FILTER_IS_VALID(filter), 0);
+    pfm_ensure_ret(FILTER_IS_VALID(filter) && res, ERR_BAD_PARAM);
 
     // TODO: 消除累计误差
     filter_mean_args_t *args = (filter_mean_args_t*)filter->args;
+    pfm_ensure_ret(args->data, ERR_BAD_PARAM);
 
     if(args->size < args->window)
     {
@@ -135,7 +154,49 @@ static double _filter_mean_filter(filter_t *filter, double raw)
     args->sum += raw;
     args->index = (args->index + 1) % args->window;     // 移动index
 
-    return args->sum / args->size;
+    *res = args->sum / args->size;
+
+    return ERR_NO_ERROR;
+}
+
+static error_code_e _filter_amplitude_limit_filter(filter_t *filter, double raw, double *res)
+{
+    pfm_ensure_ret(FILTER_IS_VALID(filter) && res, ERR_BAD_PARAM);
+
+    filter_amplitude_limit_args_t *args = (filter_amplitude_limit_args_t*)filter->args;
+
+    if(args->first_filter)  // 首次滤波，不拦截
+    {
+        *res = raw;
+        args->first_filter = 0;
+        args->last_output = raw;
+        args->reject_count = 0;
+    }
+    else
+    {
+        double delta = raw - args->last_output;
+        delta = delta < 0 ? -delta : delta;
+        if(delta > args->threshold)         // 超出阈值
+        {
+            args->reject_count ++;
+            if(args->reject_count > args->reject_max)   // 超出最大拒绝次数，认为合法跳变
+            {
+                *res = raw;
+                args->last_output = raw;
+                args->reject_count = 0;
+            }
+            else    // 否则拒绝
+                *res = args->last_output;
+        }
+        else        // 未超出阈值
+        {
+            *res = raw;
+            args->last_output = raw;
+            args->reject_count = 0;
+        }
+    }
+
+    return ERR_NO_ERROR;
 }
 
 void filter_init(filter_t *filter)
@@ -154,9 +215,9 @@ void filter_deinit(filter_t *filter)
         g_filter_ops_table[filter->type].deinit(filter);
 }
 
-extern double filter_filtering(filter_t *filter, double raw)
+extern error_code_e filter_filtering(filter_t *filter, double raw, double *res)
 {
     pfm_ensure_ret(FILTER_IS_VALID(filter) && g_filter_ops_table[filter->type].filter, ERR_BAD_PARAM);
 
-    return g_filter_ops_table[filter->type].filter(filter, raw);
+    return g_filter_ops_table[filter->type].filter(filter, raw, res);
 }
