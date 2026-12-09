@@ -29,7 +29,7 @@
 
 // 检查filter合法
 #define FILTER_IS_VALID(f)  \
-    ((f) && ((f)->type < FILTER_TYPE_COUNT) && (f)->args)   \
+    ((f) && ((f)->type < FILTER_TYPE_COUNT) && ((f)->type >= 0) && (f)->args)   \
 
 /* ========================================================================== */
 /*                             Type Definitions                               */
@@ -90,6 +90,32 @@ static error_code_e _filter_mean_filter(filter_t *filter, double raw, double *re
  */
 static error_code_e _filter_amplitude_limit_filter(filter_t *filter, double raw, double *res);
 
+/**
+ * @brief       filter by low pass filter
+ * 
+ * @param[in]   filter
+ * @param[in]   raw     - 原始值
+ * @param[out]  res     - result
+ * 
+ * @retval      滤波输出
+ * 
+ * @note        应用一阶低通滤波
+ */
+static error_code_e _filter_low_pass_filter(filter_t *filter, double raw, double *res);
+
+/**
+ * @brief       filter by low pass filter
+ * 
+ * @param[in]   filter
+ * @param[in]   raw     - 原始值
+ * @param[out]  res     - result
+ * 
+ * @retval      滤波输出
+ * 
+ * @note        应用卡尔曼滤波
+ */
+static error_code_e _filter_kalman_filter(filter_t *filter, double raw, double *res);
+
 /* ========================================================================== */
 /*                             Global Variables                               */
 /* ========================================================================== */
@@ -105,7 +131,17 @@ static filter_ops_t g_filter_ops_table[FILTER_TYPE_COUNT] = {
         .init = NULL,
         .deinit = NULL,
         .filter = _filter_amplitude_limit_filter,
-    }
+    },
+    [FILTER_TYPE_LOW_PASS] = {
+        .init = NULL,
+        .deinit = NULL,
+        .filter = _filter_low_pass_filter,
+    },
+    [FILTER_TYPE_KALMAN] = {
+        .init = NULL,
+        .deinit = NULL,
+        .filter = _filter_kalman_filter,
+    },
 };
 
 /* ========================================================================== */
@@ -195,6 +231,75 @@ static error_code_e _filter_amplitude_limit_filter(filter_t *filter, double raw,
             args->reject_count = 0;
         }
     }
+
+    return ERR_NO_ERROR;
+}
+
+static error_code_e _filter_low_pass_filter(filter_t *filter, double raw, double *res)
+{
+    pfm_ensure_ret(FILTER_IS_VALID(filter) && res, ERR_BAD_PARAM);
+
+    filter_low_pass_args_t *args = (filter_low_pass_args_t*)filter->args;
+    
+    // 检查alpha合法，进行钳制
+    if(unlikely(args->alpha <= 0))
+    {
+        dbg_error("alpha %f invalid, set to %f", args->alpha, FILTER_LOW_PASS_ALPHA_DEFAULT);
+        args->alpha = FILTER_LOW_PASS_ALPHA_DEFAULT;
+    }
+    else if(unlikely(args->alpha > 1))
+    {
+        dbg_error("alpha %f invalid, set to 1", args->alpha);
+        args->alpha = 1;
+    }
+
+    if(args->first_filter)      // 首次滤波直通
+    {
+        args->first_filter = 0;
+        args->last_output = raw;
+    }
+    else
+        args->last_output = raw * args->alpha + args->last_output * (1 - args->alpha);
+
+    *res = args->last_output;
+
+    return ERR_NO_ERROR;
+}
+
+static error_code_e _filter_kalman_filter(filter_t *filter, double raw, double *res)
+{
+    pfm_ensure_ret(FILTER_IS_VALID(filter) && res, ERR_BAD_PARAM);
+
+    filter_kalman_args_t *args = (filter_kalman_args_t*)filter->args;
+
+    if(unlikely(args->Q < 0))
+    {
+        dbg_error("Q %f invalid, set to %f", args->Q, FILTER_KALMAN_Q_DEFAULT);
+        args->Q = FILTER_KALMAN_Q_DEFAULT;
+    }
+    if(unlikely(args->R <= 0))
+    {
+        dbg_error("R %f invalid, set to %f", args->R, FILTER_KALMAN_R_DEFAULT);
+        args->R = FILTER_KALMAN_R_DEFAULT;
+    }
+
+    if(unlikely(args->first_filter))
+    {
+        args->first_filter = 0;
+        args->x = raw;
+        args->P = args->R;
+    }
+    else
+    {
+        // 预测值
+        double P_pred = args->P + args->Q;
+        // 更新值
+        double K = P_pred / (P_pred + args->R);
+        args->x = args->x + K * (raw - args->x);
+        args->P = (1.0 - K) * P_pred;
+    }
+
+    *res = args->x;
 
     return ERR_NO_ERROR;
 }

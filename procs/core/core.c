@@ -57,6 +57,8 @@
 #include "dbuf/dbuf.h"
 #include "httpd/httpd_api.h"
 
+#include "test.h"
+
 /* ========================================================================== */
 /*                             Macro Definitions                              */
 /* ========================================================================== */
@@ -459,6 +461,11 @@ int main()
 
     // 平台模块初始化
     platform_init();
+
+    // 测试接口
+    safe_printf("\nPlatform Test Starting...(Controlled by TEST_ON macro)\n");
+    platform_test();
+    safe_printf("\nTest Done...\n");
 
     ev_sem_post(&g_platform_init_ok);
     ATOM_STORE(&core_running, 1, MORDER_RELAXED);

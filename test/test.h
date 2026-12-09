@@ -33,6 +33,9 @@
 /*                             Macro Definitions                              */
 /* ========================================================================== */
 
+// 测试开关
+#define TEST_ON     (0)
+
 // s,e struct timespec type ; t, unsigned int type, us
 #define clock_start(s, e, t)    \
     {   \
@@ -182,5 +185,20 @@ int test_ev_timer();
  * @brief       测试高精度定时器
  */
 int test_ev_high_res_timer();
+
+/**
+ * @brief       测试滤波器
+ */
+int test_filter();
+
+/**
+ * @brief       测试汇总
+ */
+static void platform_test()
+{
+#if TEST_ON
+    test_filter();
+#endif
+}
 
 #endif

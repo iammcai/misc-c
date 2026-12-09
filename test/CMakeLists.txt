@@ -10,6 +10,7 @@ add_library(Test STATIC
     test_skiplist.c
     test_thp.c
     test_ev_timer.c
+    test_filter.c
 )
 
 target_include_directories(Test PUBLIC

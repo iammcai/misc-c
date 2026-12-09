@@ -39,6 +39,14 @@
 // 限幅滤波最大拒绝次数默认
 #define FILTER_AMPLITUDE_LIMIT_REJECT_MAX_DEFAULT   (3)
 
+// 一阶低通alpha默认值
+#define FILTER_LOW_PASS_ALPHA_DEFAULT   (0.2)
+
+// 卡尔曼默认Q
+#define FILTER_KALMAN_Q_DEFAULT     (0.0025)
+// 卡尔曼默认R
+#define FILTER_KALMAN_R_DEFAULT     (0.0025)
+
 /**
  * 声明滤波器，内部用
  */
@@ -80,10 +88,34 @@ static filter_amplitude_limit_args_t filter_amplitude_limit_args_ ## name = { \
 _declare_filter(name, FILTER_TYPE_AMPLITUDE_LIMIT, &filter_amplitude_limit_args_ ## name)   \
 
 /**
+ * 声明一阶低通滤波器，外部用
+ */
+#define declare_filter_low_pass(name, _alpha)   \
+static filter_low_pass_args_t filter_low_pass_args_ ## name = { \
+    .alpha = _alpha,    \
+    .last_output = 0,   \
+    .first_filter = 1,  \
+};  \
+_declare_filter(name, FILTER_TYPE_LOW_PASS, &filter_low_pass_args_ ## name) \
+
+/**
+ * 声明卡尔曼滤波器，外部用
+ */
+#define declare_filter_kalman(name, _Q, _R)     \
+static filter_kalman_args_t filter_kalman_args_ ## name = { \
+    .x = 0, \
+    .P = 0, \
+    .Q = _Q,    \
+    .R = _R,    \
+    .first_filter = 1,  \
+};  \
+_declare_filter(name, FILTER_TYPE_KALMAN, &filter_kalman_args_ ## name) \
+
+/**
  * 滤波，外部用
  */
 #define filter_filter(name, raw, res)   \
-    filter_filtering(&filter ## _name, raw, &res)   \
+    filter_filtering(&filter ## name, raw, &res)   \
 
 /* ========================================================================== */
 /*                             Type Definitions                               */
@@ -93,6 +125,8 @@ _declare_filter(name, FILTER_TYPE_AMPLITUDE_LIMIT, &filter_amplitude_limit_args_
 typedef enum{
     FILTER_TYPE_MEAN = 0,           // 均值滤波
     FILTER_TYPE_AMPLITUDE_LIMIT,    // 限幅滤波
+    FILTER_TYPE_LOW_PASS,           // 一阶低通
+    FILTER_TYPE_KALMAN,             // 卡尔曼滤波
 
     FILTER_TYPE_COUNT       // 数量
 }filter_type_e;
@@ -120,6 +154,22 @@ typedef struct{
     double last_output;     // 上次合法输出
     uint8_t first_filter;   // 首次滤波标记
 }filter_amplitude_limit_args_t;
+
+// 一阶低通滤波参数
+typedef struct{
+    double alpha;           // 平滑系数
+    double last_output;     // 上次输出
+    uint8_t first_filter;   // 首次滤波标记
+}filter_low_pass_args_t;
+
+// 卡尔曼滤波参数
+typedef struct{
+    double x;       // 状态估计。估计值，上次输出
+    double P;       // 估计方差。不确定度
+    double Q;       // 过程噪声方差。模型有多不准
+    double R;       // 观测噪声方差。传感器有多吵
+    uint8_t first_filter;   // 首次滤波标记
+}filter_kalman_args_t;
 
 /* ========================================================================== */
 /*                           Function Prototypes                              */
