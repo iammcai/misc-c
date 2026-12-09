@@ -49,6 +49,8 @@ extern void bh1750_module_exit();
  * @param[out]  lux
  * 
  * @retval      error code
+ * 
+ * @note        读取上次轮询值
  */
 extern error_code_e bh1750_lux_read(double *lux);
 

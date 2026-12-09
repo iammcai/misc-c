@@ -12,6 +12,7 @@
  *
  * @history
  *   1.0 | 2026-11-10 | cai | Initial creation.
+ *   1.1 | 2026-12-09 | cai | Use Filter.
  */
 
 /* ========================================================================== */
@@ -33,6 +34,8 @@
 #include "syslog/syslog_api.h"
 #define DEBUG_MOD_ID_SET        (DEBUG_MOD_BH1750)
 #include "plat/debug.h"
+#include "filter/filter.h"
+#include "event/ev_lock.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -60,10 +63,14 @@
 #define LUX_THRESHOLD_ON            (30.0)  // 低于此值开灯
 #define LUX_THRESHOLD_OFF           (80.0)  // 高于此值关灯
 
+// 滑动均值滤波窗口长度
+#define BH1750_LPF_ALPHA        (0.5)
+
 /* ========================================================================== */
 /*                           Function Prototypes                              */
 /* ========================================================================== */
 
+//
 /**
  * @brief       获取bh1750对应iio设备的属性的文件路径
  * 
@@ -80,6 +87,15 @@ static error_code_e _bh1750_find_device_attr_path(const char *attr, char *output
  */
 static void* _bh1750_poll(void *args);
 
+/**
+ * @brief       硬件测量lux，进行滤波
+ * 
+ * @param[out]  lux
+ * 
+ * @retval      error code
+ */
+static error_code_e bh1750_lux_measure(double *lux);
+
 /* ========================================================================== */
 /*                             Global Variables                               */
 /* ========================================================================== */
@@ -93,6 +109,12 @@ static char bh1750_scale_path[BH1750_FILE_PATH_SIZE] = {};
 static pthread_t g_bh1750_poll_tid;
 // run flag
 static ATOMIC_UINT8_T g_bh1750_poll_running = 0;
+// 上次光照读取值，经过滤波
+static double g_last_lux = 0;
+// spinlock
+static ev_spinlock_t g_last_lux_spinlock = EV_SPINLOCK_INITIALIZER;
+// lp滤波器
+declare_filter_low_pass(bh1750, BH1750_LPF_ALPHA)
 
 /* ========================================================================== */
 /*                           Function Definition                              */
@@ -164,7 +186,7 @@ static void* _bh1750_poll(void *args)
     while(ATOM_LOAD(&g_bh1750_poll_running, MORDER_RELAXED))
     {
         swdg_feed();
-        if(ERR_NO_ERROR == bh1750_lux_read(&lux))
+        if(ERR_NO_ERROR == bh1750_lux_measure(&lux))
         {
             led_status_e led = led_status_get();
             if(led == LED_STATUS_OFF && lux <= LUX_THRESHOLD_ON)
@@ -225,8 +247,11 @@ void bh1750_module_exit()
     system("rmmod miscc_bh1750");
 }
 
-error_code_e bh1750_lux_read(double *lux)
+static error_code_e bh1750_lux_measure(double *lux)
 {
+    double data, res;
+    error_code_e ret = ERR_NO_ERROR;
+
     pfm_ensure_ret(lux, ERR_BAD_PARAM);
     
     FILE *g_bh1750_iio_raw_fp = fopen(bh1750_raw_path, "r");
@@ -238,11 +263,39 @@ error_code_e bh1750_lux_read(double *lux)
     fscanf(g_bh1750_iio_raw_fp, "%lf", &raw);
     fscanf(g_bh1750_iio_scale_fp, "%lf", &scale);
 
-    *lux = raw * scale;
+    data = raw * scale;
+    // 进行均值滤波
+    if(ERR_NO_ERROR != (ret = filter_filter(bh1750, data, res)))
+    {
+        dbg_error("bh1750 mean filter fail, ret %d", ret);
+        goto done;
+    }
+    dbg("measure raw data %.2f, filter result %.2f", data, res);
+    *lux = res;
+    // 更新缓存
+    ev_with_spinlock(&g_last_lux_spinlock)
+    {
+        g_last_lux = res;
+    }
 
 done:
     fclose(g_bh1750_iio_raw_fp);
     fclose(g_bh1750_iio_scale_fp);
+    return ret;
+}
+
+error_code_e bh1750_lux_read(double *lux)
+{
+    pfm_ensure_ret(lux, ERR_BAD_PARAM);
+
+    if(!ATOM_LOAD(&g_bh1750_poll_running, MORDER_RELAXED))  // 检查轮询线程状态
+        return ERR_NO_DEV;
+
+    ev_with_spinlock(&g_last_lux_spinlock)
+    {
+        *lux = g_last_lux;      // 返回上次值
+    }
+
     return ERR_NO_ERROR;
 }
 
