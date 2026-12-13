@@ -78,4 +78,19 @@ typedef int (*sort_cmp_t)(const void *d1, const void *d2);
  */
 extern error_code_e _sort(void *arr, size_t len, size_t size, sort_type_e type, sort_cmp_t cmp);
 
+/**
+ * @brief       common cmp double
+ */
+static inline int _cmp_double(const void *d1, const void *d2)
+{
+    double *dd1 = (double*)d1;
+    double *dd2 = (double*)d2;
+
+    if(*dd1 > *dd2)
+        return 1;
+    else if(*dd1 < *dd2)
+        return -1;
+    return 0;
+}
+
 #endif

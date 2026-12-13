@@ -36,6 +36,9 @@
 // 均值滤波窗口默认值
 #define FILTER_MEAN_WINDOW_DEFAULT      (4)
 
+// 中值滤波窗口默认值
+#define FILTER_MEDIAN_WINDOW_DEFAULT    (5)
+
 // 限幅滤波最大拒绝次数默认
 #define FILTER_AMPLITUDE_LIMIT_REJECT_MAX_DEFAULT   (3)
 
@@ -73,6 +76,19 @@ static filter_mean_args_t filter_mean_args_ ## name = { \
     .sum = 0,   \
 };  \
 _declare_filter(name, FILTER_TYPE_MEAN, &filter_mean_args_ ## name) \
+
+/**
+ * 声明中值滤波器，外部用
+ */
+#define declare_filter_median(name, _window)    \
+static filter_median_args_t filter_median_args_ ## name = { \
+    .window = _window,  \
+    .size = 0,  \
+    .data = NULL,   \
+    .index = 0, \
+    .temp_data = NULL,  \
+};  \
+_declare_filter(name, FILTER_TYPE_MEDIAN, &filter_median_args_ ## name) \
 
 /**
  * 声明限幅滤波器，外部用
@@ -124,6 +140,7 @@ _declare_filter(name, FILTER_TYPE_KALMAN, &filter_kalman_args_ ## name) \
 // 滤波类型枚举
 typedef enum{
     FILTER_TYPE_MEAN = 0,           // 均值滤波
+    FILTER_TYPE_MEDIAN,             // 中值滤波
     FILTER_TYPE_AMPLITUDE_LIMIT,    // 限幅滤波
     FILTER_TYPE_LOW_PASS,           // 一阶低通
     FILTER_TYPE_KALMAN,             // 卡尔曼滤波
@@ -145,6 +162,15 @@ typedef struct{
     size_t index;           // 当前索引
     double sum;             // 当前和
 }filter_mean_args_t;
+
+// 中值滤波参数
+typedef struct{
+    size_t window;          // 窗口长度
+    size_t size;            // 有效数据长度
+    double *data;           // 数据数组
+    size_t index;           // 当前索引
+    double *temp_data;      // 临时数组
+}filter_median_args_t;
 
 // 限幅滤波参数
 typedef struct{

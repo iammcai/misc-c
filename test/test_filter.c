@@ -32,6 +32,7 @@
 //
 
 declare_filter_mean(test_mean, 5)
+declare_filter_median(test_median, 6)
 declare_filter_amplitude_limit(test_amplitude_limit, 2.5, 3)
 declare_filter_low_pass(test_low_pass, 0.2)
 declare_filter_kalman(test_kalman, 0.0025, 0.00125)
@@ -98,23 +99,24 @@ static const double input[] = {
 int test_filter()
 {
     dbuf_t buf;
-    double amp_lmt, mean, low_pass, kalman;
+    double amp_lmt, mean, median, low_pass, kalman;
 
     dbuf_init(&buf);
 
-    dbuf_append_snprintf(&buf, "%-16s%-16s%-16s%-16s%-16s\n", 
-        "raw", "mean", "amp_lmt", "low_pass", "kalman");
-    dbuf_append_snprintf(&buf, "%-16s%-16s%-16s%-16s%-16s\n", 
-        "---", "----", "-------", "--------", "------");
+    dbuf_append_snprintf(&buf, "%-16s%-16s%-16s%-16s%-16s%-16s\n", 
+        "raw", "mean", "median", "amp_lmt", "low_pass", "kalman");
+    dbuf_append_snprintf(&buf, "%-16s%-16s%-16s%-16s%-16s%-16s\n", 
+        "---", "----", "------", "-------", "--------", "------");
 
     for(int i = 0; i < array_size(input); ++ i)
     {
         filter_filter(test_mean, input[i], mean);
+        filter_filter(test_median, input[i], median);
         filter_filter(test_amplitude_limit, input[i], amp_lmt);
         filter_filter(test_low_pass, input[i], low_pass);
         filter_filter(test_kalman, input[i], kalman);
-        dbuf_append_snprintf(&buf, "%-16.2f%-16.2f%-16.2f%-16.2f%-16.2f\n", 
-            input[i], mean, amp_lmt, low_pass, kalman);
+        dbuf_append_snprintf(&buf, "%-16.2f%-16.2f%-16.2f%-16.2f%-16.2f%-16.2f\n", 
+            input[i], mean, median, amp_lmt, low_pass, kalman);
     }
     
     safe_printf("%s", dbuf_get_buffer(&buf));

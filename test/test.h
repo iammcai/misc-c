@@ -203,7 +203,7 @@ static void platform_test()
 {
 #if TEST_ON
     //test_filter();
-    test_sort();
+    //test_sort();
 #endif
 }
 

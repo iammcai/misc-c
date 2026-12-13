@@ -22,6 +22,7 @@
 #define DEBUG_MOD_ID_SET    (DEBUG_MOD_FILTER)
 #include "plat/debug.h"
 #include "mp/mp.h"
+#include "sort/sort.h"
 
 /* ========================================================================== */
 /*                             Macro Definitions                              */
@@ -78,6 +79,37 @@ static attr_force_inline void _filter_mean_deinit(filter_t *filter);
 static error_code_e _filter_mean_filter(filter_t *filter, double raw, double *res);
 
 /**
+ * @brief       init median filter
+ * 
+ * @param[in]   filter
+ * 
+ * @note        初始化中值滤波器，申请数组内存
+ */
+static attr_force_inline void _filter_median_init(filter_t *filter);
+
+/**
+ * @brief       deinit median filter
+ * 
+ * @param[in]   filter
+ * 
+ * @note        销毁中值滤波器，释放数组内存
+ */
+static attr_force_inline void _filter_median_deinit(filter_t *filter);
+
+/**
+ * @brief       filter by median filter
+ * 
+ * @param[in]   filter
+ * @param[in]   raw     - 原始值
+ * @param[out]  res     - result
+ * 
+ * @retval      滤波输出
+ * 
+ * @note        应用中值滤波
+ */
+static error_code_e _filter_median_filter(filter_t *filter, double raw, double *res);
+
+/**
  * @brief       filter by amplitude limit filter
  * 
  * @param[in]   filter
@@ -126,6 +158,11 @@ static filter_ops_t g_filter_ops_table[FILTER_TYPE_COUNT] = {
         .init = _filter_mean_init,
         .deinit = _filter_mean_deinit,
         .filter = _filter_mean_filter,
+    },
+    [FILTER_TYPE_MEDIAN] = {
+        .init = _filter_median_init,
+        .deinit = _filter_median_deinit,
+        .filter = _filter_median_filter,
     },
     [FILTER_TYPE_AMPLITUDE_LIMIT] = {
         .init = NULL,
@@ -191,6 +228,52 @@ static error_code_e _filter_mean_filter(filter_t *filter, double raw, double *re
     args->index = (args->index + 1) % args->window;     // 移动index
 
     *res = args->sum / args->size;
+
+    return ERR_NO_ERROR;
+}
+
+static inline void _filter_median_init(filter_t *filter)
+{
+    filter_median_args_t *args = (filter_median_args_t*)filter->args;
+    // 修正window
+    if(args->window == 0)   args->window = FILTER_MEDIAN_WINDOW_DEFAULT;
+    // 申请数组内存
+    if(!args->data)
+        args->data = mp_calloc(args->window * 2, sizeof(double));
+    pfm_ensure_ret_void(args->data);
+    // 临时数组指向
+    args->temp_data = args->data + args->window;
+}
+
+static inline void _filter_median_deinit(filter_t *filter)
+{
+    filter_median_args_t *args = (filter_median_args_t*)filter->args;
+
+    // 释放数组内存
+    mp_free(args->data, sizeof(double) * args->window * 2);
+    args->data = NULL;
+}
+
+static error_code_e _filter_median_filter(filter_t *filter, double raw, double *res)
+{
+    pfm_ensure_ret(FILTER_IS_VALID(filter) && res, ERR_BAD_PARAM);
+
+    filter_median_args_t *args = (filter_median_args_t*)filter->args;
+    pfm_ensure_ret(args->data && args->temp_data, ERR_BAD_PARAM);
+
+    if(args->size < args->window)       // 未满一个窗口
+        args->size ++;
+    args->data[args->index] = raw;      // 覆盖旧值
+    args->index = (args->index + 1) % args->window;     // 更新index
+
+    // raw data array复制进行排序
+    memcpy(args->temp_data, args->data, sizeof(double) * args->size);
+    sort_by_insert(args->temp_data, args->size, sizeof(double), _cmp_double);
+
+    if((args->size % 2) == 1)
+        *res = args->temp_data[args->size / 2];
+    else
+        *res = (args->temp_data[args->size / 2 - 1] + args->temp_data[args->size / 2]) / 2.0;
 
     return ERR_NO_ERROR;
 }
