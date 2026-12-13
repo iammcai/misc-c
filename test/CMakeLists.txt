@@ -11,6 +11,7 @@ add_library(Test STATIC
     test_thp.c
     test_ev_timer.c
     test_filter.c
+    test_sort.c
 )
 
 target_include_directories(Test PUBLIC

@@ -24,6 +24,7 @@ add_library(Lib STATIC
     json_util/json_util.c
     dbuf/dbuf.c
     filter/filter.c
+    sort/sort.c
 )
 
 # 保存临时文件

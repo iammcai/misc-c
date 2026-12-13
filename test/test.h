@@ -192,12 +192,18 @@ int test_ev_high_res_timer();
 int test_filter();
 
 /**
+ * @brief       测试排序
+ */
+int test_sort();
+
+/**
  * @brief       测试汇总
  */
 static void platform_test()
 {
 #if TEST_ON
-    test_filter();
+    //test_filter();
+    test_sort();
 #endif
 }
 
