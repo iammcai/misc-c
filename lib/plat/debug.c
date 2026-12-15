@@ -68,7 +68,7 @@ static const char *g_level_name_table[debug_level_cnt] = {
 // 模块名字，数组idx对应debug_mod_id_e
 static const char* g_debug_mod_id_name_table[] = {
     "all",
-    "core", "proc_hb", "rpc", "uds", "uss", "shm", "filter", "sort",
+    "core", "proc_hb", "rpc", "uds", "uss", "shm", "filter", "sort", "fsm",
     "mp", "mp_fixed", "mp_nonfixed", "mp_slab",
     "ev_timer", "ev_loop", "ev_thd", "thp", "swdg", "fifo", "json", "dbuf",
     "cli", "httpd", "syslog",

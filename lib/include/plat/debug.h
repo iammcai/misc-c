@@ -53,6 +53,7 @@ typedef enum{
     DEBUG_MOD_SHM,              // share memory
     DEBUG_MOD_FILTER,           // filter
     DEBUG_MOD_SORT,             // sort
+    DEBUG_MOD_FSM,              // finite state machine
 
     DEBUG_MOD_MP,               // mp
     DEBUG_MOD_MPFIXED,          // mp fixed

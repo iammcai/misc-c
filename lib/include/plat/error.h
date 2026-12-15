@@ -44,6 +44,10 @@ typedef enum{
     ERR_EV_TIMER_START = 200,       // 定时器错误码起始
     ERR_EV_TIMER_CREATE_FAIL,       // 定时器创建失败
 
+    // fsm
+    ERR_FSM_START = 300,            // fsm错误码起始
+    ERR_FSM_INITED,                 // fsm已经初始化完毕
+
     // web模块，http模块
     ERR_WEB_START = 800,            // web错误码起始
     ERR_WEB_INIT_FAIL,              // 初始化失败

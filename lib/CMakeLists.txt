@@ -25,6 +25,7 @@ add_library(Lib STATIC
     dbuf/dbuf.c
     filter/filter.c
     sort/sort.c
+    fsm/fsm.c
 )
 
 # 保存临时文件
