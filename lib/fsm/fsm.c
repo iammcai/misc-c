@@ -26,6 +26,7 @@
 #include "plat/debug.h"
 #include "event/ev_timer.h"
 #include "plat/atom.h"
+#include "mp/mp.h"
 
 #include "syslog/syslog_api.h"
 
@@ -75,8 +76,7 @@ static attr_force_inline void _fsm_trans_ts_update(fsm_t *fsm)
 /*                           Function Definition                              */
 /* ========================================================================== */
 
-error_code_e fsm_init(
-    fsm_t *fsm, 
+fsm_t* fsm_init(
     const char *desc, 
     const fsm_state_entry_t *state_entry_tbl, 
     size_t state_entry_count, 
@@ -86,14 +86,17 @@ error_code_e fsm_init(
     void *user_data
 )
 {
-    pfm_ensure_ret(fsm && state_entry_tbl && state_entry_count &&
-        (trans_entry_tbl || trans_entry_count == 0), ERR_BAD_PARAM);    // 允许不进行状态迁移
-    pfm_ensure_ret(initial_state >= 0 && (size_t)initial_state < state_entry_count, ERR_BAD_PARAM);
+    pfm_ensure_ret(state_entry_tbl && state_entry_count &&
+        (trans_entry_tbl || trans_entry_count == 0), NULL);     // 允许不进行状态迁移
+    pfm_ensure_ret(initial_state >= 0 && (size_t)initial_state < state_entry_count, NULL);
+
+    fsm_t *fsm = mp_calloc(1, sizeof(fsm_t));
+    pfm_ensure_ret(fsm, NULL);
 
     // 0 -> 1
     uint8_t flag = 0;
     if(!ATOM_CMP_XCHG_WEAK(&fsm->inited, &flag, 1, MORDER_ACQ_REL, MORDER_RELAXED))
-        return ERR_FSM_INITED;
+        return fsm;
 
     fsm->desc = desc;
 
@@ -111,8 +114,10 @@ error_code_e fsm_init(
     if(fsm->state_entry_tbl[initial_state].enter)
         fsm->state_entry_tbl[initial_state].enter(fsm, NULL);
 
-    return ERR_NO_ERROR;
+    return fsm;
 }
+
+// TODO: 实现deinit
 
 bool fsm_dispatch(fsm_t *fsm, fsm_event_t event, void *event_data)
 {
@@ -122,43 +127,45 @@ bool fsm_dispatch(fsm_t *fsm, fsm_event_t event, void *event_data)
         fsm->desc, fsm->state, fsm->state_entry_tbl[fsm->state].desc, event);
 
     // 查表，优先精准匹配
-    const fsm_trans_entry_t *trans = NULL, *trans_ambiguous = NULL;
+    const fsm_trans_entry_t *trans = NULL, *trans_any = NULL;
     fsm_state_t state_current = fsm->state;
-    for(size_t i = 0; i < fsm->trans_entry_count; ++ i)
+    for(size_t i = 0; i < fsm->trans_entry_count; ++i)
     {
-        if(state_current == fsm->trans_entry_tbl[i].from && 
-            event == fsm->trans_entry_tbl[i].event)     // 精确匹配
-        {
-            trans = &fsm->trans_entry_tbl[i];
-            break;
-        }
-        else if(FSM_STATE_ANY == fsm->trans_entry_tbl[i].from &&
-            event == fsm->trans_entry_tbl[i].event)     // 模糊匹配，任意状态+对应动作
-        {
-            trans_ambiguous = &fsm->trans_entry_tbl[i];
+        const fsm_trans_entry_t *t = &fsm->trans_entry_tbl[i];
+        if(event != t->event)
             continue;
+
+        if(state_current == t->from)
+        {
+            // 精确匹配：有 guard 则评估，通过即选；无 guard 直接选
+            if(!t->guard || t->guard(fsm, event_data))
+            {
+                trans = t;
+                break;
+            }
+            // guard 未通过 → 继续找下一条精确匹配
+        }
+        else if(FSM_STATE_ANY == t->from)
+        {
+            // ANY 作为兜底，同样要过 guard
+            if(!t->guard || t->guard(fsm, event_data))
+                trans_any = t;
         }
     }
     if(!trans)      // 没有精确匹配，那么退而求其次
-        trans = trans_ambiguous;
+        trans = trans_any;
     if(!trans)      // 还没有，那么是错误输入或者转换表有问题
         return false;
-
-    // 判断状态是否更改
-    if(trans->guard)
-    {   
-        bool guard = trans->guard(fsm, event_data);
-        if(false == guard)
-        {
-            return false;
-        }
-    }
 
     // 判断状态是否切换
     fsm_state_t state_dest = trans->to;
 
-    if(state_dest == FSM_STATE_NOCHANGE || state_dest == state_current)
+    if(state_dest == FSM_STATE_NOCHANGE || state_dest == state_current)     // 状态不改变，也执行action
+    {
+        if(trans->action)
+            trans->action(fsm, event_data);
         return false;
+    }
 
     pfm_ensure_ret(state_dest >= 0 && (size_t)state_dest < fsm->state_entry_count, false);
 

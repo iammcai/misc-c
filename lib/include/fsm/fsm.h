@@ -81,7 +81,6 @@ typedef struct{
 /**
  * @brief       init fsm
  * 
- * @param[in]   fsm     - pointer to fsm
  * @param[in]   desc    - description for fsm
  * @param[in]   state_entry_tbl     - 状态表，下标必须和状态对应
  * @param[in]   state_entry_count   - 状态表大小
@@ -90,10 +89,9 @@ typedef struct{
  * @param[in]   initial_state       - 初始状态
  * @param[in]   user_data           - 用户数据
  * 
- * @retval      error code
+ * @retval      fsm     - pointer to fsm
  */
-extern error_code_e fsm_init(
-    fsm_t *fsm, 
+extern fsm_t* fsm_init(
     const char *desc, 
     const fsm_state_entry_t *state_entry_tbl, 
     size_t state_entry_count, 
